@@ -311,6 +311,8 @@ The SDK auto-reads this file at startup (walking up from cwd). Created and owned
 }
 ```
 
+The file is JSON, and it may also have trailing commas and `//` or `/* */` comments, since people edit it by hand. Write strict JSON when generating it. A file that still does not parse is ignored as if it were absent.
+
 What the SDK reads from each `apis[]` entry:
 
 - `requestIdPrefix` → prepended to the UUID in response headers (decorative)

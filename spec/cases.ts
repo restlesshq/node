@@ -710,6 +710,38 @@ export const REQUEST_SCHEME_CASES: CaseDef[] = [
   rs("forwarded-invalid-proto", { forwarded: "proto=ftp", "x-forwarded-proto": "https" }, false),
 ];
 
+export const SETTINGS_PARSE_CASES: CaseDef[] = [
+  { id: "settings/strict-json", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{"version":1,"apis":[{"id":"a","name":"A"}]}' } },
+  { id: "settings/trailing-comma-object", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{"version":1,"apis":[{"id":"a","name":"A",}],}' } },
+  { id: "settings/trailing-comma-array", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{"version":1,"apis":[{"id":"a","name":"A"},]}' } },
+  { id: "settings/trailing-comma-whitespace", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{\n  "version": 1,\n  "apis": [\n    { "id": "a", "name": "A" } ,\n  ] ,\n}\n' } },
+  { id: "settings/line-comment", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{\n  // which API this is\n  "version": 1, // inline\n  "apis": []\n}' } },
+  { id: "settings/block-comment", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '/* header */ {"version":1,/* mid */"apis":[] /* tail */}' } },
+  { id: "settings/markers-inside-string", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{"version":1,"apis":[{"id":"a","name":"A,} // x /* y */","baseUrl":"https://api.example.com"}]}' },
+    note: "A comma before a brace, and both comment markers, are data inside a string. A URL is the everyday case." },
+  { id: "settings/escaped-quote-then-comma", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{"version":1,"apis":[{"id":"a","name":"say \\"hi\\",}"}]}' },
+    note: "An escaped quote does not end the string, so the comma-brace after it is still data." },
+  { id: "settings/double-comma", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{"version":1,"apis":[],,}' },
+    note: "Only ONE trailing comma is allowed. An elision is still an error." },
+  { id: "settings/leading-comma", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{,"version":1,"apis":[]}' } },
+  { id: "settings/unclosed", requirement: "CONFIG-016", op: "parseSettings", input: { text: '{"version":1' } },
+  { id: "settings/unterminated-block-comment", requirement: "CONFIG-016", op: "parseSettings",
+    input: { text: '{"version":1,"apis":[]} /* never closed' } },
+  { id: "settings/empty", requirement: "CONFIG-016", op: "parseSettings", input: { text: "" } },
+  { id: "settings/top-level-array", requirement: "CONFIG-017", op: "parseSettings", input: { text: "[]" } },
+  { id: "settings/top-level-null", requirement: "CONFIG-017", op: "parseSettings", input: { text: "null" } },
+];
+
 export const ALL_FILES: Array<{ file: string; cases: CaseDef[] }> = [
   { file: "mask.json", cases: MASK_CASES },
   { file: "redact.json", cases: REDACT_CASES },
@@ -720,4 +752,5 @@ export const ALL_FILES: Array<{ file: string; cases: CaseDef[] }> = [
   { file: "har.json", cases: HAR_CASES },
   { file: "request-scheme.json", cases: REQUEST_SCHEME_CASES },
   { file: "sampling.json", cases: SAMPLING_CASES },
+  { file: "settings-parse.json", cases: SETTINGS_PARSE_CASES },
 ];

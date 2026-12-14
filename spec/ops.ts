@@ -48,6 +48,7 @@ import {
   canonicalSampling,
   samplingHash,
 } from "../src/lib/sampling.js";
+import { parseSettingsText } from "../src/lib/settings.js";
 import type { CapturedRequest } from "../src/types.js";
 
 /** JSON has no `undefined`. Absence is represented as `null` on the wire. */
@@ -144,6 +145,12 @@ export const OPS: Record<string, (input: Input) => unknown> = {
   samplingHash: (i) => {
     const { config } = normalizeSampling(j(i.settings) ?? undefined, j(i.code) ?? undefined);
     return { canonical: canonicalSampling(config), hash: samplingHash(config) };
+  },
+
+  // --- settings ---
+  parseSettings: (i) => {
+    const value = parseSettingsText(i.text);
+    return value === null ? { ok: false } : { ok: true, value };
   },
 };
 

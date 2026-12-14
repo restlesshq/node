@@ -1,0 +1,238 @@
+{
+  "$generated": "GENERATED FILE - do not edit by hand. Inputs live in spec/cases.ts; run `npm run spec:vectors` to regenerate.",
+  "$contract": "spec/CONTRACT.md",
+  "specVersion": "1.5.0",
+  "cases": [
+    {
+      "id": "settings/strict-json",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A\"}]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings/trailing-comma-object",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A\",}],}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings/trailing-comma-array",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A\"},]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings/trailing-comma-whitespace",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\n  \"version\": 1,\n  \"apis\": [\n    { \"id\": \"a\", \"name\": \"A\" } ,\n  ] ,\n}\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings/line-comment",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\n  // which API this is\n  \"version\": 1, // inline\n  \"apis\": []\n}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": []
+        }
+      }
+    },
+    {
+      "id": "settings/block-comment",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "/* header */ {\"version\":1,/* mid */\"apis\":[] /* tail */}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": []
+        }
+      }
+    },
+    {
+      "id": "settings/markers-inside-string",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A,} // x /* y */\",\"baseUrl\":\"https://api.example.com\"}]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A,} // x /* y */",
+              "baseUrl": "https://api.example.com"
+            }
+          ]
+        }
+      },
+      "note": "A comma before a brace, and both comment markers, are data inside a string. A URL is the everyday case."
+    },
+    {
+      "id": "settings/escaped-quote-then-comma",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"say \\\"hi\\\",}\"}]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "say \"hi\",}"
+            }
+          ]
+        }
+      },
+      "note": "An escaped quote does not end the string, so the comma-brace after it is still data."
+    },
+    {
+      "id": "settings/double-comma",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[],,}"
+      },
+      "expected": {
+        "ok": false
+      },
+      "note": "Only ONE trailing comma is allowed. An elision is still an error."
+    },
+    {
+      "id": "settings/leading-comma",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{,\"version\":1,\"apis\":[]}"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/unclosed",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/unterminated-block-comment",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[]} /* never closed"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/empty",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/top-level-array",
+      "requirement": "CONFIG-017",
+      "op": "parseSettings",
+      "input": {
+        "text": "[]"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/top-level-null",
+      "requirement": "CONFIG-017",
+      "op": "parseSettings",
+      "input": {
+        "text": "null"
+      },
+      "expected": {
+        "ok": false
+      }
+    }
+  ]
+}

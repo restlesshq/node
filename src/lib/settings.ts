@@ -1,3 +1,4 @@
+import JSON5 from "json5";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
@@ -64,6 +65,23 @@ function findSettingsFile(startDir: string): string | null {
   }
 }
 
+/**
+ * Parse the text of a settings file (CONTRACT.md CONFIG-016). People edit
+ * this file by hand, so trailing commas and comments are accepted; a file
+ * that still does not parse, or is not an object, is `null`. Never throws.
+ */
+export function parseSettingsText(text: string): ApiSettings | null {
+  try {
+    const parsed: unknown = JSON5.parse(text);
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return null;
+    }
+    return parsed as ApiSettings;
+  } catch {
+    return null;
+  }
+}
+
 /** Module-level cache — one read per process. */
 let cached: ApiSettings | null | undefined;
 
@@ -75,13 +93,11 @@ export function loadSettings(startDir: string = process.cwd()): ApiSettings | nu
     return null;
   }
   try {
-    const raw = readFileSync(file, "utf8");
-    cached = JSON.parse(raw) as ApiSettings;
-    return cached;
+    cached = parseSettingsText(readFileSync(file, "utf8"));
   } catch {
     cached = null;
-    return null;
   }
+  return cached;
 }
 
 /** Test-only — reset the cache. Do not call from production code. */

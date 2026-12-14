@@ -1,6 +1,6 @@
 # Restless SDK Contract
 
-**Spec version:** 1.4.0
+**Spec version:** 1.5.0
 **Status:** Draft
 **Reference implementation:** `@restlessai/sdk` (this repository)
 
@@ -1190,6 +1190,28 @@ raise, matching on `name` first and then `id`.
 at runtime: `requestIdPrefix`, `redact` and `sampling` (section 12.1).
 Everything else in the file belongs to the `restless` CLI.
 
+**CONFIG-016** (MUST) The settings file is parsed as JSON (RFC 8259) with
+two extensions, because people edit it by hand:
+
+- a trailing comma after the last member of an object or the last element
+  of an array
+- `//` line comments and `/* */` block comments, anywhere whitespace is
+  allowed
+
+A file that is valid JSON MUST parse to the same value a strict JSON
+parser gives. Neither extension applies inside a string. Two consecutive
+commas are still an error.
+
+**CONFIG-017** (MUST) A file whose top-level value is not an object is
+malformed under CONFIG-012, as is one that fails CONFIG-016.
+
+**CONFIG-018** (NOTE) An SDK MAY accept more than CONFIG-016 requires (the
+Node SDK parses with JSON5). Nothing beyond CONFIG-016 is promised, so a
+settings file that relies on it may load in one SDK and be ignored by
+another. Tools that write the file SHOULD write strict JSON.
+
+Vectors: `spec/vectors/settings-parse.json`.
+
 ### 12.1 Sampling (`SAMPLE`)
 
 Sampling lets a customer send less for high-traffic endpoints without
@@ -1543,6 +1565,12 @@ lifted the status gate on two headers, which is observable, but no SDK
 option, no method signature and no wire field moved.
 
 ### 16.1 Changelog
+
+- **1.5.0** - CONFIG-016 to CONFIG-018: the settings file accepts trailing
+  commas and comments, and a non-object top level is malformed. Adds the
+  `parseSettings` driver op and `settings-parse.json`. Minor under
+  CHANGE-005: every file that loaded before loads to the same value; files
+  that were ignored for a trailing comma or a comment now load.
 
 - **1.4.0** - HAR-013: the logged URL's scheme honours `Forwarded: proto=`
   and `X-Forwarded-Proto` before the socket, so an app behind a
