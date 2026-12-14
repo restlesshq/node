@@ -187,6 +187,8 @@ export type SetupCallback<TReq = any> = (
 
 export type { SamplingMode, SamplingConfig } from "./lib/sampling.js";
 import type { SamplingConfig } from "./lib/sampling.js";
+export type { CaptureConfig } from "./lib/captureConfig.js";
+import type { CaptureConfig } from "./lib/captureConfig.js";
 
 /** Public options for `restless(apiKey, opts?)`. */
 export interface ClientOptions {
@@ -223,6 +225,14 @@ export interface ClientOptions {
    * per route. An invalid value never throws: it falls back to `"on"`.
    */
   sampling?: SamplingConfig;
+
+  /**
+   * `{ bodies: false }` uploads no request or response body; headers, URL,
+   * status and the error fingerprint are still sent. Default `true`. Either
+   * this option or `capture` in `.restless/settings.json` saying `false`
+   * turns bodies off; neither can turn them back on over the other.
+   */
+  capture?: CaptureConfig;
 
   /** @internal — test hook for swapping the fetch implementation. */
   fetch?: typeof fetch;

@@ -36,6 +36,8 @@ export interface ApiSettings {
     redact?: RedactSettings;
     /** Validated at runtime by `normalizeSampling`, so typed loosely here. */
     sampling?: unknown;
+    /** `{ bodies: false }` uploads no bodies (CONTRACT.md section 12.2). */
+    capture?: unknown;
   }>;
 }
 
@@ -45,6 +47,7 @@ export interface ApiEntry {
   requestIdPrefix?: string;
   redact?: RedactSettings;
   sampling?: unknown;
+  capture?: unknown;
 }
 
 /**
@@ -117,6 +120,7 @@ export function resolveApi(
       requestIdPrefix: match.requestIdPrefix,
       redact: match.redact,
       sampling: match.sampling,
+      capture: match.capture,
     };
   }
 
@@ -128,6 +132,7 @@ export function resolveApi(
       requestIdPrefix: only.requestIdPrefix,
       redact: only.redact,
       sampling: only.sampling,
+      capture: only.capture,
     };
   }
 

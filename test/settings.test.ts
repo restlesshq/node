@@ -49,6 +49,28 @@ describe("resolveApi", () => {
     expect(picked).toEqual({ id: "a1", name: "Solo", requestIdPrefix: "SOL" });
   });
 
+  it("carries the capture block through for a single API", () => {
+    const picked = resolveApi({
+      version: 1,
+      apis: [{ id: "a1", name: "Solo", capture: { bodies: false } }],
+    });
+    expect(picked?.capture).toEqual({ bodies: false });
+  });
+
+  it("carries the capture block through for a named API", () => {
+    const picked = resolveApi(
+      {
+        version: 1,
+        apis: [
+          { id: "a1", name: "Public", capture: { bodies: false } },
+          { id: "a2", name: "Internal" },
+        ],
+      },
+      "Public",
+    );
+    expect(picked?.capture).toEqual({ bodies: false });
+  });
+
   it("picks by name when multiple exist", () => {
     const picked = resolveApi(
       {

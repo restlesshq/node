@@ -23,6 +23,7 @@ import { loadSettings, resolveApi } from "./lib/settings.js";
 import { ensureEnvLoaded } from "./lib/env.js";
 import { resolveBaseUrl, isTestRun, debugEnabled } from "./lib/uploader.js";
 import { normalizeSampling } from "./lib/sampling.js";
+import { resolveCaptureBodies } from "./lib/captureConfig.js";
 import { universalMiddleware } from "./lib/universal.js";
 import { SPEC_VERSION, CONFORMANCE_LEVEL } from "./lib/version.js";
 import { errorHandler } from "./adapters/_shared.js";
@@ -111,6 +112,7 @@ function restless(apiKey?: string, opts: ClientOptions = {}): RestlessClient {
   let requestIdPrefix: string | undefined;
   let settingsRedact: ClientOptions["redact"] | undefined;
   let settingsSampling: unknown;
+  let settingsCapture: unknown;
   try {
     const settings = loadSettings();
     const api = resolveApi(settings, opts.api);
@@ -118,6 +120,7 @@ function restless(apiKey?: string, opts: ClientOptions = {}): RestlessClient {
       requestIdPrefix = api.requestIdPrefix;
       settingsRedact = api.redact;
       settingsSampling = api.sampling;
+      settingsCapture = api.capture;
     }
   } catch (err) {
     throw err;
@@ -147,6 +150,11 @@ function restless(apiKey?: string, opts: ClientOptions = {}): RestlessClient {
     for (const w of sampling.warnings) console.warn(`[@restlessai/sdk] ${w}`);
   }
 
+  const capture = resolveCaptureBodies(settingsCapture, opts.capture);
+  if (debugEnabled()) {
+    for (const w of capture.warnings) console.warn(`[@restlessai/sdk] ${w}`);
+  }
+
   const engine = new CaptureEngine({
     apiKey: resolvedKey,
     // Explicit option wins over RESTLESS_BASE_URL, which wins over the
@@ -157,6 +165,7 @@ function restless(apiKey?: string, opts: ClientOptions = {}): RestlessClient {
     fetchImpl: opts.fetch,
     redact: mergedRedact,
     sampling: sampling.config,
+    captureBodies: capture.bodies,
   });
 
   const client: RestlessClient = {
