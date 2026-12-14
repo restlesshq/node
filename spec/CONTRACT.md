@@ -1403,25 +1403,28 @@ was sampled, and per-owner counts are unaffected.
 entry is queued for upload, and the check is independent of the sampling
 outcome. SAMPLE-035 (a failed decision is `full`) MUST NOT restore a body.
 
-**CAPTURE-005** (MUST) Redaction and the error fingerprint (section 5)
-run exactly as they do with bodies on, before CAPTURE-004 removes the
-bodies. A fingerprint is therefore identical with this option on or off,
-and a body key the customer redacts is redacted in the fingerprint too.
+**CAPTURE-005** (MUST) The error fingerprint (section 5) is computed
+exactly as it is with bodies on, before CAPTURE-004 removes the bodies. A
+fingerprint is therefore identical with this option on or off.
 
 Small pieces of the response body therefore still leave the process
 inside `errorFingerprint`, and a customer choosing this option MUST be
-told so: the value of a top-level `code`, `type` or `error_code` field
-(section 5.3), or the normalized error message (section 5.4), which for a
-plain-string body is its leading words.
+told so. They are whatever section 5 reads: the value of any body code
+field listed in FP-016, or the normalized error message (section 5.4),
+which for a plain-string body is its leading words.
+
+The fingerprint is computed from the response as the caller received it,
+before redaction. `redact.bodyKeys` does NOT keep a value out of it, with
+this option on or off.
+
+**CAPTURE-006** (MUST) Injection (section 10) is unaffected. Headers, the
+URL and its query string are still captured and redacted (section 4).
 
 **CAPTURE-007** (NOTE) A settings file that is missing or does not parse
 yields no configuration (CONFIG-012), so it is an absent source under
 CAPTURE-001, not a `false` one. An installation that must never send
 bodies SHOULD set the option in code, where it cannot be lost to a
 malformed or undeployed file.
-
-**CAPTURE-006** (MUST) Injection (section 10) is unaffected. Headers, the
-URL and its query string are still captured and redacted (section 4).
 
 Vectors: `spec/vectors/capture.json`.
 

@@ -109,6 +109,28 @@ describe("wrapRouteHandler", () => {
     expect(wire).not.toContain("RES_BODY_MARKER");
   });
 
+  it("uploads the same pre-redaction fingerprint with bodies off as with bodies on", async () => {
+    const run = async (overrides: Partial<RestlessNextConfig>) => {
+      const { config, fetchImpl } = mkConfig({ redact: { bodyKeys: ["message"] }, ...overrides });
+      const POST = wrapRouteHandler(
+        async () => Response.json({ message: "Invoice for Jane failed" }, { status: 422 }),
+        config,
+        "POST",
+      );
+      await POST(new Request("http://localhost/api/invoices", { method: "POST" }));
+      return (await uploadedPayload(fetchImpl))[0];
+    };
+
+    const on = await run({});
+    const off = await run({ capture: { bodies: false } });
+
+    expect(off.errorFingerprint).toEqual(on.errorFingerprint);
+    // CAPTURE-005: redact.bodyKeys does not reach the fingerprint.
+    expect(off.errorFingerprint.strategy).toBe("message");
+    expect(off.errorFingerprint.key).toContain("invoice-for-jane-failed");
+    expect(JSON.stringify(off.request.log.entries[0])).not.toContain("Invoice for Jane failed");
+  });
+
   it("honours sampling from the config", async () => {
     const { config, fetchImpl } = mkConfig({ sampling: { default: "off" } });
     const GET = wrapRouteHandler(async () => Response.json({ ok: true }), config, "GET");

@@ -403,7 +403,7 @@ Rules an installer should know:
 
 - Suggest it when the API's payloads are its own customers' content (documents, messages, files), where a list of key names cannot cover what is sensitive.
 - `false` in code or in `.restless/settings.json` is final. The other source cannot turn bodies back on, and a value that is not a boolean counts as `false`.
-- The error fingerprint is computed before the body is dropped, exactly as with bodies on, so error grouping does not move. It still carries a small piece of the error response: the value of a top-level `code`, `type` or `error_code` field, or the normalized error message.
+- The error fingerprint is computed before the body is dropped, exactly as with bodies on, so error grouping does not move. It still carries a small piece of the error response: the value of an error code field (`code`, `error_code`, `errorCode` or `type`, at the top level or under `error`), or the normalized error message. It is built from the response before redaction, so adding a key to `redact.bodyKeys` does not remove it from the fingerprint.
 - Prefer the option in code when bodies must never be sent. A settings file that is missing from the deployed image, or that fails to parse, counts as no setting at all.
 - Next.js: set `capture` in `restless.config.ts` (`defineConfig({ capture: { bodies: false }, ... })`). That config takes every option in §13.
 - Response injection (section 9) is unchanged.
