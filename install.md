@@ -403,7 +403,9 @@ Rules an installer should know:
 
 - Suggest it when the API's payloads are its own customers' content (documents, messages, files), where a list of key names cannot cover what is sensitive.
 - `false` in code or in `.restless/settings.json` is final. The other source cannot turn bodies back on, and a value that is not a boolean counts as `false`.
-- The error fingerprint is computed before the body is dropped, so error grouping is unchanged. A fingerprint built from the error message still carries that normalized message.
+- The error fingerprint is computed before the body is dropped, so error grouping keeps working. It still carries a small piece of the error response: the value of a top-level `code`, `type` or `error_code` field, or the normalized error message.
+- Prefer the option in code when bodies must never be sent. A settings file that is missing from the deployed image, or that fails to parse, counts as no setting at all.
+- Next.js: set `capture` in `restless.config.ts` (`defineConfig({ capture: { bodies: false }, ... })`).
 - Response injection (section 9) is unchanged.
 
 ## 8. Request IDs

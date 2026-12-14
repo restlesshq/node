@@ -437,6 +437,8 @@ export interface RestlessNextConfig {
   api?: string;
   /** Extend the redaction denylists (merged with built-in defaults). */
   redact?: ClientOptions["redact"];
+  /** `{ bodies: false }` uploads no request or response body. */
+  capture?: ClientOptions["capture"];
 
   /** @internal — test hook for swapping the fetch implementation. */
   fetch?: typeof fetch;
@@ -458,6 +460,7 @@ function autoWrapFor(config?: RestlessNextConfig): NextWrap {
     restlessNext(config?.apiKey, {
       api: config?.api,
       redact: config?.redact,
+      capture: config?.capture,
       fetch: config?.fetch,
     }).setup(config?.setup ?? (() => ({})));
   if (!config) return (zeroConfigWrap ||= build());

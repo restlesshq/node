@@ -1,4 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import restless from "../src/index.js";
 import { CaptureEngine, type EngineConfig } from "../src/lib/capture.js";
 import { _resetSettingsCache } from "../src/lib/settings.js";
@@ -103,4 +106,68 @@ describe("the capture.bodies client option", () => {
     expect(sent).toHaveLength(1);
     expect(JSON.stringify(sent)).not.toContain("RES_BODY_MARKER");
   });
+});
+
+describe("capture.bodies from .restless/settings.json", () => {
+  let dir: string | undefined;
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    dir = undefined;
+    _resetSettingsCache();
+  });
+
+  function clientIn(settingsJson: string, opts: Record<string, unknown> = {}) {
+    dir = mkdtempSync(join(tmpdir(), "restless-capture-"));
+    mkdirSync(join(dir, ".restless"));
+    writeFileSync(join(dir, ".restless", "settings.json"), settingsJson);
+    vi.spyOn(process, "cwd").mockReturnValue(dir);
+    _resetSettingsCache();
+    const sent: any[] = [];
+    const fetchImpl = vi.fn().mockImplementation(async (_url, init: any) => {
+      sent.push(...JSON.parse(init.body));
+      return { ok: true, text: async () => "" };
+    });
+    const client = restless("rdme_test", {
+      baseUrl: "http://localhost:3003",
+      fetch: fetchImpl as unknown as typeof fetch,
+      ...opts,
+    });
+    return { client, sent };
+  }
+
+  const SETTINGS_OFF = JSON.stringify({
+    version: 1,
+    apis: [{ id: "a1", name: "Solo", capture: { bodies: false } }],
+  });
+
+  it("turns bodies off with no option in code", async () => {
+    const { client, sent } = clientIn(SETTINGS_OFF);
+    client.engine.record(jsonError());
+    await client.flush();
+    expect(sent).toHaveLength(1);
+    expect(JSON.stringify(sent)).not.toContain("RES_BODY_MARKER");
+  });
+
+  it("cannot be overridden by capture.bodies: true in code", async () => {
+    const { client, sent } = clientIn(SETTINGS_OFF, { capture: { bodies: true } });
+    client.engine.record(jsonError());
+    await client.flush();
+    expect(JSON.stringify(sent)).not.toContain("RES_BODY_MARKER");
+  });
+
+  it("builds the entry as one with no body captured", async () => {
+    const { client, sent } = clientIn(SETTINGS_OFF);
+    client.engine.record(jsonError());
+    await client.flush();
+    const entry = sent[0].request.log.entries[0];
+    expect(entry.request.postData).toBeUndefined();
+    expect(entry.response.content.text).toBe("");
+  });
+});
+
+it("a sampled stub with bodies off is still a bodyless stub", async () => {
+  const uploads = await upload({ ...jsonError(), sampled: true }, { captureBodies: false });
+  expect(uploads[0].sampled).toBe(true);
+  expect(JSON.stringify(uploads)).not.toContain("RES_BODY_MARKER");
 });

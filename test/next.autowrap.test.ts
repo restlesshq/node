@@ -87,6 +87,28 @@ describe("wrapRouteHandler", () => {
     expect(entry.response.status).toBe(200);
   });
 
+  it("honours capture.bodies from the config", async () => {
+    const { config, fetchImpl } = mkConfig({ capture: { bodies: false } });
+    const POST = wrapRouteHandler(
+      async () => Response.json({ detail: "RES_BODY_MARKER" }, { status: 422 }),
+      config,
+      "POST",
+    );
+
+    const res = await POST(
+      new Request("http://localhost/api/hello", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "REQ_BODY_MARKER" }),
+      }),
+    );
+    expect(await res.text()).toContain("RES_BODY_MARKER");
+
+    const wire = JSON.stringify(await uploadedPayload(fetchImpl));
+    expect(wire).not.toContain("REQ_BODY_MARKER");
+    expect(wire).not.toContain("RES_BODY_MARKER");
+  });
+
   it("works zero-config (no restless.config): stamps headers, never throws", async () => {
     // Hermetic: pin the key so the .env walk-up can't find a real one, and
     // stub global fetch so the zero-config client (which has no injected

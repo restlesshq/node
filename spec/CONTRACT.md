@@ -1404,10 +1404,20 @@ check is independent of the sampling outcome. SAMPLE-035 (a failed
 decision is `full`) MUST NOT restore a body.
 
 **CAPTURE-005** (MUST) The error fingerprint (section 5) is computed from
-the response as the caller received it, body included, so a fingerprint
-key does not move when this option is turned on or off. The `message`
-strategy's normalized message therefore still leaves the process inside
-`errorFingerprint`.
+the response as the caller received it, body included and before
+redaction, so error grouping survives turning this option on.
+
+Small pieces of the response body therefore still leave the process
+inside `errorFingerprint`, and a customer choosing this option MUST be
+told so: the value of a top-level `code`, `type` or `error_code` field
+(section 5.3), or the normalized error message (section 5.4), which for a
+plain-string body is its leading words.
+
+**CAPTURE-007** (NOTE) A settings file that is missing or does not parse
+yields no configuration (CONFIG-012), so it is an absent source under
+CAPTURE-001, not a `false` one. An installation that must never send
+bodies SHOULD set the option in code, where it cannot be lost to a
+malformed or undeployed file.
 
 **CAPTURE-006** (MUST) Injection (section 10) is unaffected. Headers, the
 URL and its query string are still captured and redacted (section 4).
