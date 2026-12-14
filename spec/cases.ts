@@ -710,6 +710,25 @@ export const REQUEST_SCHEME_CASES: CaseDef[] = [
   rs("forwarded-invalid-proto", { forwarded: "proto=ftp", "x-forwarded-proto": "https" }, false),
 ];
 
+export const CAPTURE_CASES: CaseDef[] = [
+  { id: "capture/absent", requirement: "CAPTURE-001", op: "captureConfig", input: {},
+    note: "No config anywhere captures bodies: today's behaviour." },
+  { id: "capture/empty-objects", requirement: "CAPTURE-001", op: "captureConfig", input: { settings: {}, options: {} } },
+  { id: "capture/settings-true", requirement: "CAPTURE-002", op: "captureConfig", input: { settings: { bodies: true } } },
+  { id: "capture/settings-false", requirement: "CAPTURE-002", op: "captureConfig", input: { settings: { bodies: false } } },
+  { id: "capture/options-false", requirement: "CAPTURE-002", op: "captureConfig", input: { options: { bodies: false } } },
+  { id: "capture/settings-false-options-true", requirement: "CAPTURE-002", op: "captureConfig",
+    input: { settings: { bodies: false }, options: { bodies: true } },
+    note: "Code does NOT win here, unlike sampling. Either source saying false is final." },
+  { id: "capture/settings-true-options-false", requirement: "CAPTURE-002", op: "captureConfig",
+    input: { settings: { bodies: true }, options: { bodies: false } } },
+  { id: "capture/bodies-string", requirement: "CAPTURE-002", op: "captureConfig", input: { settings: { bodies: "false" } },
+    note: "A non-boolean fails closed. The string \"true\" would too." },
+  { id: "capture/null", requirement: "CAPTURE-002", op: "captureConfig", input: { settings: null },
+    note: "A literal null is a malformed value, not an absent one. Only an omitted key is absent." },
+  { id: "capture/not-an-object", requirement: "CAPTURE-002", op: "captureConfig", input: { settings: "off" } },
+];
+
 export const ALL_FILES: Array<{ file: string; cases: CaseDef[] }> = [
   { file: "mask.json", cases: MASK_CASES },
   { file: "redact.json", cases: REDACT_CASES },
@@ -720,4 +739,5 @@ export const ALL_FILES: Array<{ file: string; cases: CaseDef[] }> = [
   { file: "har.json", cases: HAR_CASES },
   { file: "request-scheme.json", cases: REQUEST_SCHEME_CASES },
   { file: "sampling.json", cases: SAMPLING_CASES },
+  { file: "capture.json", cases: CAPTURE_CASES },
 ];

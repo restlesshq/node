@@ -98,6 +98,8 @@ Full per-framework examples are in [`install.md`](./install.md).
 
   Keys are a method (or `*` for any) and the route pattern your framework matched; `{id}` and `:id` are the same. The same `sampling` block can live in `.restless/settings.json`, and the code option wins per route. A request on an `"off"` route, or a success on an `"errors"` route, sends nothing and gets no `x-request-id` / `x-restless-id`, `x-debug` or `x-api-feedback` header. An invalid value never throws: it falls back to `"on"` and says so under `DEBUG=restless`.
 
+- **Bodies off.** Pass `capture: { bodies: false }` to upload no request or response body at all. Restless still receives the method, the URL with its query string redacted, redacted headers, the status, the route pattern and the error fingerprint. The same block can live in `.restless/settings.json`; `false` in either place is final, and a value that is not a boolean counts as `false`.
+
 ## Environment variables
 
 | variable            | purpose                                                                                                                          |

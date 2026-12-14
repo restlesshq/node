@@ -1,6 +1,6 @@
 # Restless SDK Contract
 
-**Spec version:** 1.4.0
+**Spec version:** 1.5.0
 **Status:** Draft
 **Reference implementation:** `@restlessai/sdk` (this repository)
 
@@ -1186,8 +1186,9 @@ silently apply the wrong redaction list.
 **CONFIG-014** (MUST) An explicitly named API that does not exist MUST
 raise, matching on `name` first and then `id`.
 
-**CONFIG-015** (MUST) Only three fields of the resolved entry are consumed
-at runtime: `requestIdPrefix`, `redact` and `sampling` (section 12.1).
+**CONFIG-015** (MUST) Only four fields of the resolved entry are consumed
+at runtime: `requestIdPrefix`, `redact`, `sampling` (section 12.1) and
+`capture` (section 12.2).
 Everything else in the file belongs to the `restless` CLI.
 
 ### 12.1 Sampling (`SAMPLE`)
@@ -1372,6 +1373,47 @@ report is the only one. That is accepted.
 
 Vectors: `spec/vectors/sampling.json`.
 
+### 12.2 Capture (`CAPTURE`)
+
+Capture lets a customer keep request and response bodies on their own
+infrastructure. It exists for APIs whose payloads are their own customers'
+content, where a denylist of key names cannot promise that nothing
+sensitive leaves.
+
+**CAPTURE-001** (MUST) `capture.bodies` is read from two sources: the
+constructor option and the `capture` field of the resolved settings entry.
+A source that is absent, or an object with no `bodies` key, contributes
+`true`.
+
+**CAPTURE-002** (MUST) Bodies are captured only when BOTH sources
+contribute `true`. A `bodies` value other than `true`, or a `capture` value
+that is not an object, contributes `false`. Resolution MUST NOT raise.
+
+This is deliberately not the sampling rule (SAMPLE-014), where code wins
+per route and an invalid value falls back to `"on"`. Sampling only ever
+trims volume. This setting is a privacy control, so a typo or a stale
+second source must fail towards sending less.
+
+**CAPTURE-003** (MUST) When bodies are off, every uploaded entry is built
+exactly as an entry for which no request or response body was captured
+(HAR-006, HAR-007, HAR-011). It is NOT marked `sampled` (WIRE-030): nothing
+was sampled, and per-owner counts are unaffected.
+
+**CAPTURE-004** (MUST) Bodies are removed before redaction runs, and the
+check is independent of the sampling outcome. SAMPLE-035 (a failed
+decision is `full`) MUST NOT restore a body.
+
+**CAPTURE-005** (MUST) The error fingerprint (section 5) is computed from
+the response as the caller received it, body included, so a fingerprint
+key does not move when this option is turned on or off. The `message`
+strategy's normalized message therefore still leaves the process inside
+`errorFingerprint`.
+
+**CAPTURE-006** (MUST) Injection (section 10) is unaffected. Headers, the
+URL and its query string are still captured and redacted (section 4).
+
+Vectors: `spec/vectors/capture.json`.
+
 ---
 
 ## 13. Safety (`SAFETY`)
@@ -1543,6 +1585,13 @@ lifted the status gate on two headers, which is observable, but no SDK
 option, no method signature and no wire field moved.
 
 ### 16.1 Changelog
+
+- **1.5.0** - Adds capture (section 12.2, `CAPTURE-*`): `capture.bodies`
+  uploads entries without request or response bodies. CONFIG-015 now lists
+  `capture` among the settings fields read at runtime. Adds the
+  `captureConfig` driver op. Minor under CHANGE-005: the default is
+  unchanged, no wire field moves, and a bodies-off entry is one the ingest
+  already accepts (an entry with no body captured).
 
 - **1.4.0** - HAR-013: the logged URL's scheme honours `Forwarded: proto=`
   and `X-Forwarded-Proto` before the socket, so an app behind a

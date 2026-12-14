@@ -305,7 +305,8 @@ The SDK auto-reads this file at startup (walking up from cwd). Created and owned
       "sampling": {
         "default": "on",
         "routes": { "GET /health": "off", "GET /pets": 0.1 }
-      }
+      },
+      "capture": { "bodies": true }
     }
   ]
 }
@@ -316,6 +317,7 @@ What the SDK reads from each `apis[]` entry:
 - `requestIdPrefix` → prepended to the UUID in response headers (decorative)
 - `redact` → merged with built-in redaction defaults
 - `sampling` → merged with the `sampling` option in code, code winning per route (see section 7a)
+- `capture` → combined with the `capture` option in code; `bodies: false` in either place turns bodies off (see section 7b)
 
 (Other fields like `id`, `name`, `projectId`, `oasFile` and `framework` are consumed by the `restless` CLI during setup, not the SDK at runtime.)
 
@@ -388,6 +390,21 @@ Rules an installer should know:
 - Keys are `"<METHOD> <route pattern>"`, with `*` for any method. Use the pattern the framework matched (`/pets/{id}` or `/pets/:id`, both work), never a concrete URL like `/pets/42`. `HEAD` does not fall back to `GET`.
 - Only suggest `"off"` or `"errors"` for endpoints the user agrees are noise (health checks, readiness probes, polling). Never sample auth or payment endpoints without asking.
 - A request that sends nothing also gets no `x-request-id` / `x-restless-id`, `x-debug` or `x-api-feedback` header, so do not use an `"off"` route to verify the install.
+
+## 7b. Bodies off
+
+```js
+restless(process.env.RESTLESS_KEY, { capture: { bodies: false } });
+```
+
+With `capture.bodies` set to `false`, no request or response body is uploaded, for any content type and any status. Still sent: the method, the URL with its query string redacted, redacted headers, the status, the route pattern and the error fingerprint.
+
+Rules an installer should know:
+
+- Suggest it when the API's payloads are its own customers' content (documents, messages, files), where a list of key names cannot cover what is sensitive.
+- `false` in code or in `.restless/settings.json` is final. The other source cannot turn bodies back on, and a value that is not a boolean counts as `false`.
+- The error fingerprint is computed before the body is dropped, so error grouping is unchanged. A fingerprint built from the error message still carries that normalized message.
+- Response injection (section 9) is unchanged.
 
 ## 8. Request IDs
 
@@ -489,6 +506,14 @@ interface ClientOptions {
   sampling?: {
     default?: "on" | "off" | "errors" | number;
     routes?: Record<string, "on" | "off" | "errors" | number>;
+  };
+
+  /**
+   * `bodies: false` uploads no request or response body (§7b). Combined
+   * with `capture` in .restless/settings.json; `false` in either wins.
+   */
+  capture?: {
+    bodies?: boolean;
   };
 }
 ```

@@ -1,0 +1,138 @@
+{
+  "$generated": "GENERATED FILE - do not edit by hand. Inputs live in spec/cases.ts; run `npm run spec:vectors` to regenerate.",
+  "$contract": "spec/CONTRACT.md",
+  "specVersion": "1.5.0",
+  "cases": [
+    {
+      "id": "capture/absent",
+      "requirement": "CAPTURE-001",
+      "op": "captureConfig",
+      "input": {},
+      "expected": {
+        "bodies": true
+      },
+      "note": "No config anywhere captures bodies: today's behaviour."
+    },
+    {
+      "id": "capture/empty-objects",
+      "requirement": "CAPTURE-001",
+      "op": "captureConfig",
+      "input": {
+        "settings": {},
+        "options": {}
+      },
+      "expected": {
+        "bodies": true
+      }
+    },
+    {
+      "id": "capture/settings-true",
+      "requirement": "CAPTURE-002",
+      "op": "captureConfig",
+      "input": {
+        "settings": {
+          "bodies": true
+        }
+      },
+      "expected": {
+        "bodies": true
+      }
+    },
+    {
+      "id": "capture/settings-false",
+      "requirement": "CAPTURE-002",
+      "op": "captureConfig",
+      "input": {
+        "settings": {
+          "bodies": false
+        }
+      },
+      "expected": {
+        "bodies": false
+      }
+    },
+    {
+      "id": "capture/options-false",
+      "requirement": "CAPTURE-002",
+      "op": "captureConfig",
+      "input": {
+        "options": {
+          "bodies": false
+        }
+      },
+      "expected": {
+        "bodies": false
+      }
+    },
+    {
+      "id": "capture/settings-false-options-true",
+      "requirement": "CAPTURE-002",
+      "op": "captureConfig",
+      "input": {
+        "settings": {
+          "bodies": false
+        },
+        "options": {
+          "bodies": true
+        }
+      },
+      "expected": {
+        "bodies": false
+      },
+      "note": "Code does NOT win here, unlike sampling. Either source saying false is final."
+    },
+    {
+      "id": "capture/settings-true-options-false",
+      "requirement": "CAPTURE-002",
+      "op": "captureConfig",
+      "input": {
+        "settings": {
+          "bodies": true
+        },
+        "options": {
+          "bodies": false
+        }
+      },
+      "expected": {
+        "bodies": false
+      }
+    },
+    {
+      "id": "capture/bodies-string",
+      "requirement": "CAPTURE-002",
+      "op": "captureConfig",
+      "input": {
+        "settings": {
+          "bodies": "false"
+        }
+      },
+      "expected": {
+        "bodies": false
+      },
+      "note": "A non-boolean fails closed. The string \"true\" would too."
+    },
+    {
+      "id": "capture/null",
+      "requirement": "CAPTURE-002",
+      "op": "captureConfig",
+      "input": {
+        "settings": null
+      },
+      "expected": {
+        "bodies": false
+      },
+      "note": "A literal null is a malformed value, not an absent one. Only an omitted key is absent."
+    },
+    {
+      "id": "capture/not-an-object",
+      "requirement": "CAPTURE-002",
+      "op": "captureConfig",
+      "input": {
+        "settings": "off"
+      },
+      "expected": {
+        "bodies": false
+      }
+    }
+  ]
+}
