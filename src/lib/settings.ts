@@ -97,6 +97,18 @@ export function _resetSettingsCache() {
  * exactly one API defined, return it. If multiple APIs are defined and no
  * name is given, throw — we can't guess.
  */
+/** The runtime view of one `apis[]` entry (CONTRACT.md CONFIG-015). */
+function toEntry(api: ApiSettings["apis"][number]): ApiEntry {
+  return {
+    id: api.id,
+    name: api.name,
+    requestIdPrefix: api.requestIdPrefix,
+    redact: api.redact,
+    sampling: api.sampling,
+    capture: api.capture,
+  };
+}
+
 export function resolveApi(
   settings: ApiSettings | null,
   name?: string,
@@ -114,27 +126,10 @@ export function resolveApi(
           .join(", ")})`,
       );
     }
-    return {
-      id: match.id,
-      name: match.name,
-      requestIdPrefix: match.requestIdPrefix,
-      redact: match.redact,
-      sampling: match.sampling,
-      capture: match.capture,
-    };
+    return toEntry(match);
   }
 
-  if (settings.apis.length === 1) {
-    const only = settings.apis[0]!;
-    return {
-      id: only.id,
-      name: only.name,
-      requestIdPrefix: only.requestIdPrefix,
-      redact: only.redact,
-      sampling: only.sampling,
-      capture: only.capture,
-    };
-  }
+  if (settings.apis.length === 1) return toEntry(settings.apis[0]!);
 
   throw new Error(
     `@restlessai/sdk: .restless/settings.json has multiple APIs (${settings.apis

@@ -329,14 +329,7 @@ export class CaptureEngine {
     // A stub ships as if no body had been captured (SAMPLE-034). Dropping
     // them here, before redaction, skips the parse work for exactly the
     // requests the customer asked to send less of.
-    if (!this.captureBodies) {
-      // Fingerprint while the response body is still here, so error grouping
-      // is the same with bodies on or off (CAPTURE-005).
-      const errorFingerprint =
-        captured.errorFingerprint ?? this.computeFingerprint(captured);
-      captured = { ...captured, errorFingerprint };
-    }
-    if (captured.sampled || !this.captureBodies) {
+    if (captured.sampled) {
       captured = {
         ...captured,
         request: { ...captured.request, body: undefined },
@@ -390,7 +383,17 @@ export class CaptureEngine {
     ) {
       sanitized.errorFingerprint = this.computeFingerprint(sanitized);
     }
-    this.uploader.push(sanitized);
+    // Dropped last, so redaction and the fingerprint above ran on exactly
+    // what they run on with bodies on (CAPTURE-004, CAPTURE-005).
+    this.uploader.push(
+      this.captureBodies
+        ? sanitized
+        : {
+            ...sanitized,
+            request: { ...sanitized.request, body: undefined },
+            response: { ...sanitized.response, body: undefined },
+          },
+    );
   }
 
   async flush() {

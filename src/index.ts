@@ -109,48 +109,33 @@ function restless(apiKey?: string, opts: ClientOptions = {}): RestlessClient {
   // Read .restless/settings.json for per-API config: the requestIdPrefix and the
   // redact lists. We no longer auto-populate an owner on the SetupResult:
   // owner.id is now a customer/tenant concept the user supplies per-request.
-  let requestIdPrefix: string | undefined;
-  let settingsRedact: ClientOptions["redact"] | undefined;
-  let settingsSampling: unknown;
-  let settingsCapture: unknown;
-  try {
-    const settings = loadSettings();
-    const api = resolveApi(settings, opts.api);
-    if (api) {
-      requestIdPrefix = api.requestIdPrefix;
-      settingsRedact = api.redact;
-      settingsSampling = api.sampling;
-      settingsCapture = api.capture;
-    }
-  } catch (err) {
-    throw err;
-  }
+  const api = resolveApi(loadSettings(), opts.api);
 
   // Settings-sourced redaction + user-sourced redaction are BOTH additive on
   // top of the built-in defaults.
   const mergedRedact: ClientOptions["redact"] = {
     headers: [
-      ...(settingsRedact?.headers || []),
+      ...(api?.redact?.headers || []),
       ...(opts.redact?.headers || []),
     ],
     bodyKeys: [
-      ...(settingsRedact?.bodyKeys || []),
+      ...(api?.redact?.bodyKeys || []),
       ...(opts.redact?.bodyKeys || []),
     ],
     queryParams: [
-      ...(settingsRedact?.queryParams || []),
+      ...(api?.redact?.queryParams || []),
       ...(opts.redact?.queryParams || []),
     ],
   };
 
   // Code wins over the settings file, per route (CONTRACT.md SAMPLE-014). A
   // bad value never throws: it falls back to "on" and says so under DEBUG.
-  const sampling = normalizeSampling(settingsSampling, opts.sampling);
+  const sampling = normalizeSampling(api?.sampling, opts.sampling);
   if (debugEnabled()) {
     for (const w of sampling.warnings) console.warn(`[@restlessai/sdk] ${w}`);
   }
 
-  const capture = resolveCaptureBodies(settingsCapture, opts.capture);
+  const capture = resolveCaptureBodies(api?.capture, opts.capture);
   if (debugEnabled()) {
     for (const w of capture.warnings) console.warn(`[@restlessai/sdk] ${w}`);
   }
@@ -161,7 +146,7 @@ function restless(apiKey?: string, opts: ClientOptions = {}): RestlessClient {
     // default. Same precedence as `base_url=` in the Python SDK and
     // `WithBaseURL(...)` in Go.
     baseUrl: resolveBaseUrl(opts.baseUrl),
-    requestIdPrefix,
+    requestIdPrefix: api?.requestIdPrefix,
     fetchImpl: opts.fetch,
     redact: mergedRedact,
     sampling: sampling.config,

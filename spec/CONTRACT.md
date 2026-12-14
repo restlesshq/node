@@ -1399,13 +1399,14 @@ exactly as an entry for which no request or response body was captured
 (HAR-006, HAR-007, HAR-011). It is NOT marked `sampled` (WIRE-030): nothing
 was sampled, and per-owner counts are unaffected.
 
-**CAPTURE-004** (MUST) Bodies are removed before redaction runs, and the
-check is independent of the sampling outcome. SAMPLE-035 (a failed
-decision is `full`) MUST NOT restore a body.
+**CAPTURE-004** (MUST) Bodies are removed as the last step before an
+entry is queued for upload, and the check is independent of the sampling
+outcome. SAMPLE-035 (a failed decision is `full`) MUST NOT restore a body.
 
-**CAPTURE-005** (MUST) The error fingerprint (section 5) is computed from
-the response as the caller received it, body included and before
-redaction, so error grouping survives turning this option on.
+**CAPTURE-005** (MUST) Redaction and the error fingerprint (section 5)
+run exactly as they do with bodies on, before CAPTURE-004 removes the
+bodies. A fingerprint is therefore identical with this option on or off,
+and a body key the customer redacts is redacted in the fingerprint too.
 
 Small pieces of the response body therefore still leave the process
 inside `errorFingerprint`, and a customer choosing this option MUST be

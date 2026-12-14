@@ -314,7 +314,7 @@ For fleet-wide blocking (e.g. revoked keys across a cluster), the `Blocklist` cl
 
 Normative spec: `spec/CONTRACT.md` section 12.2. `src/lib/captureConfig.ts` resolves `capture.bodies` from the settings file and the constructor option; `CaptureEngine.record()` applies it.
 
-With bodies off, `record()` first attaches the error fingerprint (computed from the response body while it is still there), then drops both bodies, then runs redaction on what is left. Still uploaded: the method, the URL with its query string redacted, redacted headers, the status, the route pattern and the error fingerprint. The check does not consult the sampling outcome, so a sampling failure (which falls back to `full`) cannot bring a body back.
+With bodies off, `record()` runs its normal pipeline (redact, truncate, fingerprint) and drops both bodies as the last step before the entry is queued, so the fingerprint is the one bodies-on would have produced. Still uploaded: the method, the URL with its query string redacted, redacted headers, the status, the route pattern and the error fingerprint. The check does not consult the sampling outcome, so a sampling failure (which falls back to `full`) cannot bring a body back.
 
 ## Sampling
 

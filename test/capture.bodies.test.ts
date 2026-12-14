@@ -75,6 +75,14 @@ describe("captureBodies: false", () => {
     expect(wire).toContain("/pets/42");
   });
 
+  it("fingerprints the redacted body, as bodies-on does", async () => {
+    const redact = { bodyKeys: ["message"] };
+    const off = await upload(jsonError(), { captureBodies: false, redact });
+    const on = await upload(jsonError(), { redact });
+    expect(JSON.stringify(off[0].errorFingerprint)).not.toContain("pet not found");
+    expect(off[0].errorFingerprint).toEqual(on[0].errorFingerprint);
+  });
+
   it("keeps the error fingerprint identical to bodies-on", async () => {
     const off = await upload(jsonError(), { captureBodies: false });
     const on = await upload(jsonError());

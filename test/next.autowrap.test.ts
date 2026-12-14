@@ -109,6 +109,18 @@ describe("wrapRouteHandler", () => {
     expect(wire).not.toContain("RES_BODY_MARKER");
   });
 
+  it("honours sampling from the config", async () => {
+    const { config, fetchImpl } = mkConfig({ sampling: { default: "off" } });
+    const GET = wrapRouteHandler(async () => Response.json({ ok: true }), config, "GET");
+
+    const res = await GET(new Request("http://localhost/api/hello"));
+    expect(res.headers.get("x-request-id")).toBeNull();
+    await new Promise((r) => setTimeout(r, 0));
+    // The one-off sampling config report may go out; a request upload must not.
+    const urls = fetchImpl.mock.calls.map(([url]) => String(url));
+    expect(urls.filter((u) => u.endsWith("/v1/request"))).toEqual([]);
+  });
+
   it("works zero-config (no restless.config): stamps headers, never throws", async () => {
     // Hermetic: pin the key so the .env walk-up can't find a real one, and
     // stub global fetch so the zero-config client (which has no injected
