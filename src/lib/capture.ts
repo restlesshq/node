@@ -31,6 +31,8 @@ export interface EngineConfig
   redact?: RedactOptions;
   /** Merged and validated by `normalizeSampling`. Absent means all "on". */
   sampling?: NormalizedSampling;
+  /** `false` uploads no request or response body (CAPTURE-003). Default `true`. */
+  captureBodies?: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ export class CaptureEngine {
   readonly recoveryCache: RecoveryCache;
   private callback: SetupCallback | null = null;
   private redactOpts: RedactOptions;
+  private readonly captureBodies: boolean;
   // The project's public portal origin (scheme + host, no trailing slash),
   // learned from the server's `/v1/request` response. Never derived here.
 
@@ -72,6 +75,7 @@ export class CaptureEngine {
     this.enrichCache = new EnrichCache();
     this.recoveryCache = new RecoveryCache();
     this.redactOpts = cfg.redact || {};
+    this.captureBodies = cfg.captureBodies !== false;
     const hash = cfg.sampling ? samplingHash(cfg.sampling) : null;
     if (cfg.sampling && hash) {
       this.sampling = cfg.sampling;
@@ -325,7 +329,14 @@ export class CaptureEngine {
     // A stub ships as if no body had been captured (SAMPLE-034). Dropping
     // them here, before redaction, skips the parse work for exactly the
     // requests the customer asked to send less of.
-    if (captured.sampled) {
+    if (!this.captureBodies) {
+      // Fingerprint while the response body is still here, so error grouping
+      // is the same with bodies on or off (CAPTURE-005).
+      const errorFingerprint =
+        captured.errorFingerprint ?? this.computeFingerprint(captured);
+      captured = { ...captured, errorFingerprint };
+    }
+    if (captured.sampled || !this.captureBodies) {
       captured = {
         ...captured,
         request: { ...captured.request, body: undefined },
