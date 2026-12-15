@@ -42,6 +42,7 @@ jobs:
       # implementation (test/spec.vectors.test.ts). A behaviour change in
       # src/lib/ that nobody intended fails here with a per-case diff.
       - run: npm test
+        timeout-minutes: 10
 
       - run: npm run build
 
