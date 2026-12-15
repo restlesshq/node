@@ -27,9 +27,6 @@ export default defineConfig({
   // loader artifact path from it when next.config is CommonJS).
   shims: true,
   external: ["fastify", "fastify-plugin", "koa", "hono", "next"],
-  // json5 is a devDependency compiled into dist, so the published package
-  // still installs with no runtime dependencies.
-  noExternal: ["json5"],
   // Inline the package.json version at build time so the wire payload's
   // creator.version always matches the published artifact. See
   // src/lib/uploader.ts where __SDK_VERSION__ is consumed.
