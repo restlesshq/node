@@ -209,17 +209,19 @@ export function requestScheme(
   return encrypted ? "https" : "http";
 }
 
+/** `type/subtype+json`, with something on both sides of the slash. */
+const JSON_SUFFIX_MEDIA_TYPE = /^[^ \t/]+\/[^ \t/]+\+json$/;
+
 /**
  * Whether a response with this `content-type` may get the `debug` object
- * (CONTRACT.md INJECT-003): anything naming `application/json`, plus the
- * one structured-syntax type whose spec invites extra members, RFC 9457
- * `application/problem+json`. Other `+json` types are left alone.
+ * (CONTRACT.md INJECT-003): anything naming `application/json`, plus any
+ * media type with the `+json` suffix, such as `application/problem+json`.
  */
 export function injectsDebugBody(contentType: string | undefined): boolean {
   const value = (contentType || "").toLowerCase();
   if (value.includes("application/json")) return true;
   const mediaType = value.split(";")[0]!.replace(/^[ \t]+|[ \t]+$/g, "");
-  return mediaType === "application/problem+json";
+  return JSON_SUFFIX_MEDIA_TYPE.test(mediaType);
 }
 
 /**

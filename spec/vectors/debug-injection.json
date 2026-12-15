@@ -304,32 +304,32 @@
       "input": {
         "contentType": "application/vnd.api+json"
       },
-      "expected": false
+      "expected": true
     },
     {
       "id": "inject/body-type-10",
       "requirement": "INJECT-003",
       "op": "debugBodyType",
       "input": {
-        "contentType": "application/hal+json"
+        "contentType": "application/hal+json; profile=x"
       },
-      "expected": false
+      "expected": true
     },
     {
       "id": "inject/body-type-11",
       "requirement": "INJECT-003",
       "op": "debugBodyType",
       "input": {
-        "contentType": "application/problem+xml"
+        "contentType": "application/ld+json"
       },
-      "expected": false
+      "expected": true
     },
     {
       "id": "inject/body-type-12",
       "requirement": "INJECT-003",
       "op": "debugBodyType",
       "input": {
-        "contentType": "application/x-problem+json"
+        "contentType": "application/problem+xml"
       },
       "expected": false
     },
@@ -347,7 +347,7 @@
       "requirement": "INJECT-003",
       "op": "debugBodyType",
       "input": {
-        "contentType": "text/plain; note=application/problem+json"
+        "contentType": "+json"
       },
       "expected": false
     },
@@ -356,7 +356,7 @@
       "requirement": "INJECT-003",
       "op": "debugBodyType",
       "input": {
-        "contentType": "text/plain"
+        "contentType": "application/+json"
       },
       "expected": false
     },
@@ -365,12 +365,30 @@
       "requirement": "INJECT-003",
       "op": "debugBodyType",
       "input": {
-        "contentType": ""
+        "contentType": "text/plain; note=application/problem+json"
       },
       "expected": false
     },
     {
       "id": "inject/body-type-17",
+      "requirement": "INJECT-003",
+      "op": "debugBodyType",
+      "input": {
+        "contentType": "text/plain"
+      },
+      "expected": false
+    },
+    {
+      "id": "inject/body-type-18",
+      "requirement": "INJECT-003",
+      "op": "debugBodyType",
+      "input": {
+        "contentType": ""
+      },
+      "expected": false
+    },
+    {
+      "id": "inject/body-type-19",
       "requirement": "INJECT-003",
       "op": "debugBodyType",
       "input": {

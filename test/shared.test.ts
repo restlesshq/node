@@ -190,11 +190,13 @@ describe("applyInternalBodyMods", () => {
     expect(JSON.parse(out!)).toEqual({ title: "Not Found", status: 404, added: true });
   });
 
-  it("leaves other +json types alone", () => {
-    const body = '{"errors":[{"status":"404"}]}';
-    expect(
-      applyInternalBodyMods(body, "application/vnd.api+json", (b: any) => ({ ...b, added: true })),
-    ).toBe(body);
+  it("applies the mutator on any other +json body", () => {
+    const out = applyInternalBodyMods(
+      '{"errors":[{"status":"404"}]}',
+      "application/vnd.api+json",
+      (b: any) => ({ ...b, added: true }),
+    );
+    expect(JSON.parse(out!)).toEqual({ errors: [{ status: "404" }], added: true });
   });
 
   it("swallows JSON parse errors", () => {
@@ -214,6 +216,9 @@ describe("injectsDebugBody", () => {
     "application/problem+json; charset=utf-8",
     "APPLICATION/PROBLEM+JSON",
     "  application/problem+json ;charset=utf-8",
+    "application/vnd.api+json",
+    "application/hal+json; profile=x",
+    "application/ld+json",
   ])("is true for %s", (contentType) => {
     expect(injectsDebugBody(contentType)).toBe(true);
   });
@@ -223,12 +228,10 @@ describe("injectsDebugBody", () => {
     "",
     "text/plain",
     "text/html; charset=utf-8",
-    "application/vnd.api+json",
-    "application/hal+json",
-    "application/ld+json",
     "application/problem+xml",
-    "application/x-problem+json",
     "application/problem+jsonx",
+    "+json",
+    "application/+json",
     "text/plain; note=application/problem+json",
   ])("is false for %s", (contentType) => {
     expect(injectsDebugBody(contentType)).toBe(false);
