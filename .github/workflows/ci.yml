@@ -41,7 +41,11 @@ jobs:
       # Also asserts spec/vectors/*.json still match the reference
       # implementation (test/spec.vectors.test.ts). A behaviour change in
       # src/lib/ that nobody intended fails here with a per-case diff.
+      #
+      # Capped so a hung test fails the job instead of burning Actions
+      # minutes until GitHub's 6-hour default kills it.
       - run: npm test
+        timeout-minutes: 10
 
       - run: npm run build
 
