@@ -1643,7 +1643,7 @@ option, no method signature and no wire field moved.
   `application/problem+json`. INJECT-003 and REDACT-023 both use it, so the
   `debug` object is merged into `+json` error bodies and `+json` request
   and response bodies are redacted. Adds the `jsonContentType` driver op
-  and its vectors in `debug-injection.json`. Minor under CHANGE-005: no
+  and its vectors in `redact.json`. Minor under CHANGE-005: no
   option, method or wire field moves. On upgrade, a service that answers
   errors with a `+json` type starts returning a `debug` member, as its
   `application/json` errors already do, and its uploaded `+json` bodies

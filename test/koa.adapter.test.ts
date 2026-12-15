@@ -119,7 +119,8 @@ describe("koa adapter: debug object on a +json error", () => {
     return ctx;
   }
 
-  it("keeps the response content-type when it merges the debug object", async () => {
+  /** Middleware on a client that has already learned its portal origin. */
+  async function warmedMiddleware() {
     const fetchImpl = (async () => ({
       ok: true,
       json: async () => ({ ingested: 1, docsUrl: "https://acme.restlessdocs.com" }),
@@ -127,11 +128,14 @@ describe("koa adapter: debug object on a +json error", () => {
     })) as unknown as typeof fetch;
     const client = restlessKoa("rdme_test", { baseUrl: "http://localhost:3003", fetch: fetchImpl });
     const mw = client.setup(() => ({}));
-
     // The portal origin is learned from an upload response.
     await mw(mockCtx({ method: "GET", originalUrl: "/warm", url: "/warm" }), async () => {});
     await client.flush();
+    return mw;
+  }
 
+  it("keeps the response content-type when it merges the debug object", async () => {
+    const mw = await warmedMiddleware();
     const ctx = koaLikeCtx("application/problem+json; charset=utf-8", {
       type: "about:blank",
       title: "Not Found",
@@ -144,20 +148,15 @@ describe("koa adapter: debug object on a +json error", () => {
     expect(ctx.response.headers["content-type"]).toBe("application/problem+json; charset=utf-8");
   });
 
+  const JSON_TEXT = '{"title":"Not Found","status":404}';
   it.each([
-    ["a Buffer", () => Buffer.from('{"title":"Not Found","status":404}')],
+    ["a Buffer", () => Buffer.from(JSON_TEXT)],
     ["a stream", () => ({ pipe: () => {}, on: () => {} })],
+    ["a Blob", () => new Blob([JSON_TEXT])],
+    ["a ReadableStream", () => new Blob([JSON_TEXT]).stream()],
+    ["a Response", () => new Response(JSON_TEXT)],
   ])("leaves %s body exactly as the handler set it", async (_label, makeBody) => {
-    const fetchImpl = (async () => ({
-      ok: true,
-      json: async () => ({ ingested: 1, docsUrl: "https://acme.restlessdocs.com" }),
-      text: async () => "",
-    })) as unknown as typeof fetch;
-    const client = restlessKoa("rdme_test", { baseUrl: "http://localhost:3003", fetch: fetchImpl });
-    const mw = client.setup(() => ({}));
-    await mw(mockCtx({ method: "GET", originalUrl: "/warm", url: "/warm" }), async () => {});
-    await client.flush();
-
+    const mw = await warmedMiddleware();
     const body = makeBody();
     const ctx = koaLikeCtx("application/problem+json", body);
     await mw(ctx, async () => {});

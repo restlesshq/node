@@ -6,7 +6,6 @@ import {
   requestIdResponseHeaders,
   isSetupHandle,
 } from "../src/adapters/_shared.js";
-import { isJsonContentType } from "../src/lib/contentType.js";
 
 const PORTAL = "https://acme.restlessdocs.com";
 
@@ -204,41 +203,6 @@ describe("applyInternalBodyMods", () => {
       ok: true,
     }));
     expect(out).toBe("not json");
-  });
-});
-
-describe("isJsonContentType", () => {
-  it.each([
-    "application/json",
-    "application/json; charset=utf-8",
-    "Application/JSON",
-    "application/problem+json",
-    "application/problem+json; charset=utf-8",
-    "APPLICATION/PROBLEM+JSON",
-    "  application/problem+json ;charset=utf-8",
-    "application/vnd.api+json",
-    "application/hal+json; profile=x",
-    "application/ld+json",
-  ])("is true for %s", (contentType) => {
-    expect(isJsonContentType(contentType)).toBe(true);
-  });
-
-  it.each([
-    undefined,
-    "",
-    "text/plain",
-    "text/html; charset=utf-8",
-    "application/problem+xml",
-    "application/problem+jsonx",
-    "+json",
-    "application/+json",
-    "text/plain; note=application/problem+json",
-  ])("is false for %s", (contentType) => {
-    expect(isJsonContentType(contentType)).toBe(false);
-  });
-
-  it("keeps matching application/json anywhere in the value, as before", () => {
-    expect(isJsonContentType("text/plain; note=application/json")).toBe(true);
   });
 });
 

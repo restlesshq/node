@@ -200,14 +200,18 @@ function koaMiddleware(handle: SetupHandle) {
   };
 }
 
+/** Object bodies Koa sends as bytes or a stream, not as JSON. */
+const NON_JSON_BODY_TYPES = [Buffer, Blob, ReadableStream, Response];
+
 /**
- * An object body Koa will serialize as JSON. A Buffer or a stream is also
- * an object, and stringifying one produces something that is not the
- * response, so those are left to Koa untouched and uncaptured.
+ * An object body Koa will serialize as JSON. Stringifying any other object
+ * body produces something that is not the response, so those are left to
+ * Koa untouched and uncaptured.
  */
 function isJsonValueBody(body: unknown): body is object {
   if (body === null || typeof body !== "object") return false;
-  if (Buffer.isBuffer(body)) return false;
+  if (NON_JSON_BODY_TYPES.some((type) => body instanceof type)) return false;
+  // A Node stream.
   return typeof (body as { pipe?: unknown }).pipe !== "function";
 }
 

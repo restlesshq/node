@@ -68,6 +68,7 @@ export const OPS: Record<string, (input: Input) => unknown> = {
   redactValue: (i) => redactValue(i.value),
   redactHeaders: (i) => redactHeaders(i.headers, i.extra ?? []),
   redactUrl: (i) => redactUrl(i.url, i.extra ?? []),
+  jsonContentType: (i) => isJsonContentType(j(i.contentType) ?? undefined),
   redactBody: (i) => j(redactBody(j(i.body) ?? undefined, j(i.contentType) ?? undefined, i.extra ?? [])),
   truncateBody: (i) => j(truncateBody(j(i.body) ?? undefined, i.maxBytes)),
 
@@ -122,7 +123,6 @@ export const OPS: Record<string, (input: Input) => unknown> = {
     ),
 
   // --- injection ---
-  jsonContentType: (i) => isJsonContentType(j(i.contentType) ?? undefined),
   recoverySlug: (i) => recoverySlug(j(i.method) ?? undefined, j(i.path) ?? undefined),
 
   // --- HAR ---
