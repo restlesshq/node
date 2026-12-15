@@ -168,6 +168,10 @@ function koaMiddleware(handle: SetupHandle) {
 
     if (modified && modified !== rawBody) {
       ctx.body = JSON.parse(modified);
+      // Koa's body setter retypes an object body as application/json. Put
+      // back what the app declared, e.g. application/problem+json.
+      const declared = resHeaders["content-type"];
+      if (declared) ctx.set("content-type", declared);
     }
 
     engine.record({

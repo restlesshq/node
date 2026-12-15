@@ -96,6 +96,55 @@ describe("koa adapter", () => {
   });
 });
 
+describe("koa adapter: debug object on a +json error", () => {
+  beforeEach(() => _resetSettingsCache());
+
+  /**
+   * A ctx whose `body` setter does what Koa's does when given an object:
+   * it sets the content-type to JSON, whatever was there before.
+   */
+  function koaLikeCtx(contentType: string, body: unknown) {
+    const ctx = mockCtx({ method: "GET", originalUrl: "/missing", url: "/missing", status: 404 });
+    let current: unknown = body;
+    Object.defineProperty(ctx, "body", {
+      get: () => current,
+      set: (value: unknown) => {
+        current = value;
+        if (value !== null && typeof value === "object") {
+          ctx.response.headers["content-type"] = "application/json; charset=utf-8";
+        }
+      },
+    });
+    ctx.response.headers["content-type"] = contentType;
+    return ctx;
+  }
+
+  it("keeps the response content-type when it merges the debug object", async () => {
+    const fetchImpl = (async () => ({
+      ok: true,
+      json: async () => ({ ingested: 1, docsUrl: "https://acme.restlessdocs.com" }),
+      text: async () => "",
+    })) as unknown as typeof fetch;
+    const client = restlessKoa("rdme_test", { baseUrl: "http://localhost:3003", fetch: fetchImpl });
+    const mw = client.setup(() => ({}));
+
+    // The portal origin is learned from an upload response.
+    await mw(mockCtx({ method: "GET", originalUrl: "/warm", url: "/warm" }), async () => {});
+    await client.flush();
+
+    const ctx = koaLikeCtx("application/problem+json; charset=utf-8", {
+      type: "about:blank",
+      title: "Not Found",
+      status: 404,
+    });
+    await mw(ctx, async () => {});
+
+    expect((ctx.body as any).debug.cli).toMatch(/npx api debug/);
+    expect((ctx.body as any).title).toBe("Not Found");
+    expect(ctx.response.headers["content-type"]).toBe("application/problem+json; charset=utf-8");
+  });
+});
+
 describe("koa adapter: logged URL scheme (RES-21)", () => {
   beforeEach(() => _resetSettingsCache());
 
