@@ -139,6 +139,16 @@ routes as `[key, mode]` pairs sorted by key, so the comparison pins the
 normalized keys without depending on object key order. Normalization
 warnings are debug output, not contract surface, and are not returned.
 
+### Settings
+
+| op | input | result |
+|---|---|---|
+| `parseSettings` | `{text: string}` | `{ok: true, value: object}` or `{ok: false}` |
+
+`text` is the raw contents of a settings file. The result is the parsed
+value, or `{ok: false}` for anything malformed under CONTRACT.md
+CONFIG-016 and CONFIG-017. The op MUST NOT raise.
+
 ### Capture
 
 | op | input | result |

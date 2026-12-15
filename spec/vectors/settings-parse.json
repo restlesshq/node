@@ -1,0 +1,369 @@
+{
+  "$generated": "GENERATED FILE - do not edit by hand. Inputs live in spec/cases.ts; run `npm run spec:vectors` to regenerate.",
+  "$contract": "spec/CONTRACT.md",
+  "specVersion": "1.6.0",
+  "cases": [
+    {
+      "id": "settings/strict-json",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A\"}]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings/trailing-comma-object",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A\",}],}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings/trailing-comma-array",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A\"},]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings/trailing-comma-whitespace",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\r\n  \"version\": 1,\r\n  \"apis\": [\n\t{ \"id\": \"a\", \"name\": \"A\" } ,\n  ] ,\n}\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A"
+            }
+          ]
+        }
+      },
+      "note": "All four JSON whitespace characters may sit between the comma and the closer."
+    },
+    {
+      "id": "settings/trailing-comma-after-each-value-kind",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[],\"x\":[1,],\"y\":[true,],\"z\":[null,],\"s\":[\"a\",],\"o\":[{},],\"n\":[[],],}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [],
+          "x": [
+            1
+          ],
+          "y": [
+            true
+          ],
+          "z": [
+            null
+          ],
+          "s": [
+            "a"
+          ],
+          "o": [
+            {}
+          ],
+          "n": [
+            []
+          ]
+        }
+      },
+      "note": "The character before a trailing comma can be a digit, a letter, a quote, a brace or a bracket."
+    },
+    {
+      "id": "settings/comma-closer-inside-string",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A,} ,] x\",\"baseUrl\":\"https://api.example.com\"}]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "A,} ,] x",
+              "baseUrl": "https://api.example.com"
+            }
+          ]
+        }
+      },
+      "note": "A comma before a closer is data inside a string."
+    },
+    {
+      "id": "settings/escaped-quote-then-comma",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"say \\\"hi\\\",}\"}]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "say \"hi\",}"
+            }
+          ]
+        }
+      },
+      "note": "An escaped quote does not end the string, so the comma-brace after it is still data."
+    },
+    {
+      "id": "settings/escaped-backslash-ends-string",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"path\\\\\",}],}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1,
+          "apis": [
+            {
+              "id": "a",
+              "name": "path\\"
+            }
+          ]
+        }
+      },
+      "note": "An escaped backslash does not escape the quote after it, so the string ends and the comma is trailing."
+    },
+    {
+      "id": "settings/double-comma",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[],,}"
+      },
+      "expected": {
+        "ok": false
+      },
+      "note": "Only ONE trailing comma is ignored. The first of two follows a value but is not followed by a closer."
+    },
+    {
+      "id": "settings/leading-comma",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{,\"version\":1,\"apis\":[]}"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/lone-comma-array",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[,]}"
+      },
+      "expected": {
+        "ok": false
+      },
+      "note": "A comma that follows no value is not a trailing comma, even right before a closer."
+    },
+    {
+      "id": "settings/lone-comma-object",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{,}"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/comma-after-colon",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":,}"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/line-comment",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\n  // which API this is\n  \"version\": 1,\n  \"apis\": []\n}"
+      },
+      "expected": {
+        "ok": false
+      },
+      "note": "Comments are NOT accepted."
+    },
+    {
+      "id": "settings/block-comment",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,/* mid */\"apis\":[]}"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/single-quotes",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{'version':1,'apis':[]}"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/non-json-whitespace-before-closer",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[], }"
+      },
+      "expected": {
+        "ok": false
+      },
+      "note": "A no-break space is not JSON whitespace, so the comma is not trailing and the text is malformed."
+    },
+    {
+      "id": "settings/unclosed",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/empty",
+      "requirement": "CONFIG-016",
+      "op": "parseSettings",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/top-level-array",
+      "requirement": "CONFIG-017",
+      "op": "parseSettings",
+      "input": {
+        "text": "[]"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/top-level-null",
+      "requirement": "CONFIG-017",
+      "op": "parseSettings",
+      "input": {
+        "text": "null"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/no-apis",
+      "requirement": "CONFIG-017",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "version": 1
+        }
+      }
+    },
+    {
+      "id": "settings/apis-not-array",
+      "requirement": "CONFIG-017",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":\"x\"}"
+      },
+      "expected": {
+        "ok": false
+      }
+    },
+    {
+      "id": "settings/apis-entry-not-object",
+      "requirement": "CONFIG-017",
+      "op": "parseSettings",
+      "input": {
+        "text": "{\"version\":1,\"apis\":[{\"id\":\"a\",\"name\":\"A\"},null]}"
+      },
+      "expected": {
+        "ok": false
+      }
+    }
+  ]
+}

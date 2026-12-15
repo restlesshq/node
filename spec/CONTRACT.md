@@ -1,6 +1,6 @@
 # Restless SDK Contract
 
-**Spec version:** 1.5.0
+**Spec version:** 1.6.0
 **Status:** Draft
 **Reference implementation:** `@restlessai/sdk` (this repository)
 
@@ -1191,6 +1191,30 @@ at runtime: `requestIdPrefix`, `redact`, `sampling` (section 12.1) and
 `capture` (section 12.2).
 Everything else in the file belongs to the `restless` CLI.
 
+**CONFIG-016** (MUST) The settings file is parsed as JSON (RFC 8259) with
+one extension, because people edit it by hand: a **trailing comma** is
+ignored. A trailing comma is a single `,` outside any string that
+
+- follows a value (the nearest preceding character that is not JSON
+  whitespace exists and is none of `{`, `[`, `,`, `:`), and
+- is followed, after zero or more JSON whitespace characters, by `}` or
+  `]`.
+
+JSON whitespace is exactly space, tab, line feed and carriage return. With
+every trailing comma removed, the text MUST be parsed by a strict JSON
+parser. Valid JSON contains no trailing comma, so it parses to exactly the
+value it parsed to before.
+
+Nothing else is accepted: comments, single-quoted strings, unquoted keys
+and a second consecutive comma are all still malformed. An SDK MUST NOT
+accept them, so that a settings file loads in every SDK or in none.
+
+**CONFIG-017** (MUST) A parsed file is malformed under CONFIG-012 unless
+its top-level value is an object and its `apis` member, when present, is
+an array whose every element is an object.
+
+Vectors: `spec/vectors/settings-parse.json`.
+
 ### 12.1 Sampling (`SAMPLE`)
 
 Sampling lets a customer send less for high-traffic endpoints without
@@ -1600,12 +1624,19 @@ option, no method signature and no wire field moved.
 
 ### 16.1 Changelog
 
-- **1.5.0** - Adds capture (section 12.2, `CAPTURE-*`): `capture.bodies`
+- **1.6.0** - Adds capture (section 12.2, `CAPTURE-*`): `capture.bodies`
   uploads entries without request or response bodies. CONFIG-015 now lists
   `capture` among the settings fields read at runtime. Adds the
   `captureConfig` driver op. Minor under CHANGE-005: the default is
   unchanged, no wire field moves, and a bodies-off entry is one the ingest
   already accepts (an entry with no body captured).
+
+- **1.5.0** - CONFIG-016 and CONFIG-017: the settings file tolerates
+  trailing commas, and a file whose top level is not an object, or whose
+  `apis` is not an array of objects, is malformed. Adds the `parseSettings`
+  driver op and `settings-parse.json`. Minor under CHANGE-005: every valid
+  file that loaded before loads to the same value; files that were ignored
+  for a trailing comma now load.
 
 - **1.4.0** - HAR-013: the logged URL's scheme honours `Forwarded: proto=`
   and `X-Forwarded-Proto` before the socket, so an app behind a
