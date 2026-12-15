@@ -17,8 +17,8 @@ describe("buildDebugInjection", () => {
       portalUrl: PORTAL,
     });
     expect(d.headers["x-log-url"]).toBe(`${PORTAL}/logs/abc`);
-    expect(d.headers["x-debug"]).toBe("npx api debug abc");
-    expect(d.headers["x-api-feedback"]).toBe("npx api feedback abc");
+    expect(d.headers["x-debug"]).toBe("npx restless debug abc");
+    expect(d.headers["x-api-feedback"]).toBe("npx restless feedback abc");
     // A successful response body is the caller's data, not ours to reshape.
     expect(d.mutateJsonBody).toBeUndefined();
   });
@@ -30,8 +30,8 @@ describe("buildDebugInjection", () => {
       portalUrl: PORTAL,
     });
     expect(d.headers["x-log-url"]).toBe(`${PORTAL}/logs/abc`);
-    expect(d.headers["x-debug"]).toBe("npx api debug abc");
-    expect(d.headers["x-api-feedback"]).toBe("npx api feedback abc");
+    expect(d.headers["x-debug"]).toBe("npx restless debug abc");
+    expect(d.headers["x-api-feedback"]).toBe("npx restless feedback abc");
   });
 
   it("prefixes both CLI hints the same way", () => {
@@ -41,8 +41,8 @@ describe("buildDebugInjection", () => {
       prefix: "TST",
       portalUrl: PORTAL,
     });
-    expect(d.headers["x-debug"]).toBe("npx api debug TST-abc");
-    expect(d.headers["x-api-feedback"]).toBe("npx api feedback TST-abc");
+    expect(d.headers["x-debug"]).toBe("npx restless debug TST-abc");
+    expect(d.headers["x-api-feedback"]).toBe("npx restless feedback TST-abc");
     // The URL keeps the raw id; only the CLI hints carry the prefix.
     expect(d.headers["x-log-url"]).toBe(`${PORTAL}/logs/abc`);
   });
@@ -56,8 +56,8 @@ describe("buildDebugInjection", () => {
         path: "/car/{id}",
       });
       // Neither CLI header carries a URL, so both survive.
-      expect(d.headers["x-debug"]).toBe("npx api debug abc");
-      expect(d.headers["x-api-feedback"]).toBe("npx api feedback abc");
+      expect(d.headers["x-debug"]).toBe("npx restless debug abc");
+      expect(d.headers["x-api-feedback"]).toBe("npx restless feedback abc");
       expect(d.headers["x-log-url"]).toBeUndefined();
       expect(d.mutateJsonBody).toBeUndefined();
     }
@@ -72,7 +72,7 @@ describe("buildDebugInjection", () => {
     const mutated = d.mutateJsonBody!({ error: "boom" });
     expect(mutated).toMatchObject({
       error: "boom",
-      debug: { log: `${PORTAL}/logs/abc`, cli: "npx api debug abc" },
+      debug: { log: `${PORTAL}/logs/abc`, cli: "npx restless debug abc" },
     });
   });
 
