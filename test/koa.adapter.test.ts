@@ -143,6 +143,28 @@ describe("koa adapter: debug object on a +json error", () => {
     expect((ctx.body as any).title).toBe("Not Found");
     expect(ctx.response.headers["content-type"]).toBe("application/problem+json; charset=utf-8");
   });
+
+  it.each([
+    ["a Buffer", () => Buffer.from('{"title":"Not Found","status":404}')],
+    ["a stream", () => ({ pipe: () => {}, on: () => {} })],
+  ])("leaves %s body exactly as the handler set it", async (_label, makeBody) => {
+    const fetchImpl = (async () => ({
+      ok: true,
+      json: async () => ({ ingested: 1, docsUrl: "https://acme.restlessdocs.com" }),
+      text: async () => "",
+    })) as unknown as typeof fetch;
+    const client = restlessKoa("rdme_test", { baseUrl: "http://localhost:3003", fetch: fetchImpl });
+    const mw = client.setup(() => ({}));
+    await mw(mockCtx({ method: "GET", originalUrl: "/warm", url: "/warm" }), async () => {});
+    await client.flush();
+
+    const body = makeBody();
+    const ctx = koaLikeCtx("application/problem+json", body);
+    await mw(ctx, async () => {});
+
+    expect(ctx.body).toBe(body);
+    expect(ctx.response.headers["content-type"]).toBe("application/problem+json");
+  });
 });
 
 describe("koa adapter: logged URL scheme (RES-21)", () => {

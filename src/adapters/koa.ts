@@ -124,7 +124,7 @@ function koaMiddleware(handle: SetupHandle) {
 
     let rawBody: string | undefined;
     if (typeof ctx.body === "string") rawBody = ctx.body;
-    else if (ctx.body != null && typeof ctx.body === "object") {
+    else if (isJsonValueBody(ctx.body)) {
       try {
         rawBody = JSON.stringify(ctx.body);
       } catch {
@@ -198,6 +198,17 @@ function koaMiddleware(handle: SetupHandle) {
       sampled: outcome === "stub",
     });
   };
+}
+
+/**
+ * An object body Koa will serialize as JSON. A Buffer or a stream is also
+ * an object, and stringifying one produces something that is not the
+ * response, so those are left to Koa untouched and uncaptured.
+ */
+function isJsonValueBody(body: unknown): body is object {
+  if (body === null || typeof body !== "object") return false;
+  if (Buffer.isBuffer(body)) return false;
+  return typeof (body as { pipe?: unknown }).pipe !== "function";
 }
 
 type KoaMiddleware = ReturnType<typeof koaMiddleware>;
