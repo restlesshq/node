@@ -311,6 +311,8 @@ The SDK auto-reads this file at startup (walking up from cwd). Created and owned
 }
 ```
 
+The file is JSON. The SDK also tolerates a trailing comma (`[1, 2,]`, `{"a": 1,}`), since people edit it by hand; comments are not accepted. The `restless` CLI does not tolerate trailing commas yet, so write strict JSON when generating or fixing the file. A file the SDK cannot parse is ignored as if it were absent.
+
 What the SDK reads from each `apis[]` entry:
 
 - `requestIdPrefix` → prepended to the UUID in response headers (decorative)
