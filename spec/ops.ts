@@ -49,6 +49,7 @@ import {
   samplingHash,
 } from "../src/lib/sampling.js";
 import { parseSettingsText } from "../src/lib/settings.js";
+import { resolveCaptureBodies } from "../src/lib/captureConfig.js";
 import type { CapturedRequest } from "../src/types.js";
 
 /** JSON has no `undefined`. Absence is represented as `null` on the wire. */
@@ -152,6 +153,13 @@ export const OPS: Record<string, (input: Input) => unknown> = {
     const value = parseSettingsText(i.text);
     return value === null ? { ok: false } : { ok: true, value };
   },
+
+  // --- capture ---
+  // An omitted key is an absent source; `null` is a literal null. Warnings
+  // are debug output, not contract surface, so they are not emitted.
+  captureConfig: (i) => ({
+    bodies: resolveCaptureBodies(i.settings, i.options).bodies,
+  }),
 };
 
 export function runOp(op: string, input: Input): unknown {

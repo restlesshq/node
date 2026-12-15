@@ -87,6 +87,62 @@ describe("wrapRouteHandler", () => {
     expect(entry.response.status).toBe(200);
   });
 
+  it("honours capture.bodies from the config", async () => {
+    const { config, fetchImpl } = mkConfig({ capture: { bodies: false } });
+    const POST = wrapRouteHandler(
+      async () => Response.json({ detail: "RES_BODY_MARKER" }, { status: 422 }),
+      config,
+      "POST",
+    );
+
+    const res = await POST(
+      new Request("http://localhost/api/hello", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "REQ_BODY_MARKER" }),
+      }),
+    );
+    expect(await res.text()).toContain("RES_BODY_MARKER");
+
+    const wire = JSON.stringify(await uploadedPayload(fetchImpl));
+    expect(wire).not.toContain("REQ_BODY_MARKER");
+    expect(wire).not.toContain("RES_BODY_MARKER");
+  });
+
+  it("uploads the same pre-redaction fingerprint with bodies off as with bodies on", async () => {
+    const run = async (overrides: Partial<RestlessNextConfig>) => {
+      const { config, fetchImpl } = mkConfig({ redact: { bodyKeys: ["message"] }, ...overrides });
+      const POST = wrapRouteHandler(
+        async () => Response.json({ message: "Invoice for Jane failed" }, { status: 422 }),
+        config,
+        "POST",
+      );
+      await POST(new Request("http://localhost/api/invoices", { method: "POST" }));
+      return (await uploadedPayload(fetchImpl))[0];
+    };
+
+    const on = await run({});
+    const off = await run({ capture: { bodies: false } });
+
+    expect(off.errorFingerprint).toEqual(on.errorFingerprint);
+    // CAPTURE-005: redact.bodyKeys does not reach the fingerprint.
+    expect(off.errorFingerprint.strategy).toBe("message");
+    expect(off.errorFingerprint.key).toContain("invoice-for-jane-failed");
+    expect(JSON.stringify(off.request.log.entries[0])).not.toContain("Invoice for Jane failed");
+  });
+
+  it("honours sampling from the config", async () => {
+    const { config, fetchImpl } = mkConfig({ sampling: { default: "off" } });
+    const GET = wrapRouteHandler(async () => Response.json({ ok: true }), config, "GET");
+
+    const res = await GET(new Request("http://localhost/api/hello"));
+    expect(res.headers.get("x-request-id")).toBeNull();
+    await new Promise((r) => setTimeout(r, 0));
+    // The one-off sampling config report may go out; a request upload must not.
+    const urls = fetchImpl.mock.calls.map(([url]) => String(url));
+    expect(urls.filter((u) => u.endsWith("/v1/request"))).toEqual([]);
+  });
+
   it("works zero-config (no restless.config): stamps headers, never throws", async () => {
     // Hermetic: pin the key so the .env walk-up can't find a real one, and
     // stub global fetch so the zero-config client (which has no injected
