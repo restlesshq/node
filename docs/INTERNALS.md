@@ -310,6 +310,12 @@ Return `block: true | { status?, message? }` from the setup callback to reject a
 
 For fleet-wide blocking (e.g. revoked keys across a cluster), the `Blocklist` class in `src/lib/blocklist.ts` exposes `has()` / `replace()` and is wired through the engine. The periodic-fetch piece lands when the metrics server exposes an endpoint. The intent is to avoid requiring Redis by serving a small signed snapshot and keeping it in-process.
 
+## Capture
+
+Normative spec: `spec/CONTRACT.md` section 12.2. `src/lib/captureConfig.ts` resolves `capture.bodies` from the settings file and the constructor option; `CaptureEngine.record()` applies it.
+
+With bodies off, `record()` runs its normal pipeline (redact, truncate, fingerprint) and drops both bodies as the last step before the entry is queued, so the fingerprint is the one bodies-on would have produced. Still uploaded: the method, the URL with its query string redacted, redacted headers, the status, the route pattern and the error fingerprint. The check does not consult the sampling outcome, so a sampling failure (which falls back to `full`) cannot bring a body back.
+
 ## Sampling
 
 Normative spec: `spec/CONTRACT.md` section 12.1. The pure half (merging, key normalization, lookup, the decision table and the config hash) is `src/lib/sampling.ts`; `CaptureEngine.sample()` wraps it.

@@ -418,7 +418,7 @@ function restlessNext(
  * counterpart to calling `restlessNext(apiKey).setup(cb)` per route. Consumed
  * by the withRestless build-time facade via `wrapRouteHandler`.
  */
-export interface RestlessNextConfig {
+export interface RestlessNextConfig extends ClientOptions {
   /**
    * Per-request identity resolution. Receives the route's web `Request`
    * (a `NextRequest` at runtime). Same contract as `setup(cb)` everywhere
@@ -433,13 +433,6 @@ export interface RestlessNextConfig {
   setup?(req: Request): SetupResult | Promise<SetupResult>;
   /** Overrides the env chain (RESTLESS_KEY → README_API_KEY → .env walk). */
   apiKey?: string;
-  /** Name of the API in `.restless/settings.json`. Required when >1 defined. */
-  api?: string;
-  /** Extend the redaction denylists (merged with built-in defaults). */
-  redact?: ClientOptions["redact"];
-
-  /** @internal — test hook for swapping the fetch implementation. */
-  fetch?: typeof fetch;
 }
 
 /** Identity helper for `restless.config.ts` — exists for type inference. */
@@ -454,12 +447,10 @@ const autoWraps = new WeakMap<RestlessNextConfig, NextWrap>();
 let zeroConfigWrap: NextWrap | undefined;
 
 function autoWrapFor(config?: RestlessNextConfig): NextWrap {
-  const build = () =>
-    restlessNext(config?.apiKey, {
-      api: config?.api,
-      redact: config?.redact,
-      fetch: config?.fetch,
-    }).setup(config?.setup ?? (() => ({})));
+  // Everything but `setup` and `apiKey` is a client option. Forwarding the
+  // rest whole means a new option can never be silently dropped here.
+  const { setup, apiKey, ...opts } = config ?? {};
+  const build = () => restlessNext(apiKey, opts).setup(setup ?? (() => ({})));
   if (!config) return (zeroConfigWrap ||= build());
   let wrap = autoWraps.get(config);
   if (!wrap) {

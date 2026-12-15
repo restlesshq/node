@@ -1,6 +1,6 @@
 # Restless SDK Contract
 
-**Spec version:** 1.4.1
+**Spec version:** 1.6.1
 **Status:** Draft
 **Reference implementation:** `@restlessai/sdk` (this repository)
 
@@ -1186,9 +1186,34 @@ silently apply the wrong redaction list.
 **CONFIG-014** (MUST) An explicitly named API that does not exist MUST
 raise, matching on `name` first and then `id`.
 
-**CONFIG-015** (MUST) Only three fields of the resolved entry are consumed
-at runtime: `requestIdPrefix`, `redact` and `sampling` (section 12.1).
+**CONFIG-015** (MUST) Only four fields of the resolved entry are consumed
+at runtime: `requestIdPrefix`, `redact`, `sampling` (section 12.1) and
+`capture` (section 12.2).
 Everything else in the file belongs to the `restless` CLI.
+
+**CONFIG-016** (MUST) The settings file is parsed as JSON (RFC 8259) with
+one extension, because people edit it by hand: a **trailing comma** is
+ignored. A trailing comma is a single `,` outside any string that
+
+- follows a value (the nearest preceding character that is not JSON
+  whitespace exists and is none of `{`, `[`, `,`, `:`), and
+- is followed, after zero or more JSON whitespace characters, by `}` or
+  `]`.
+
+JSON whitespace is exactly space, tab, line feed and carriage return. With
+every trailing comma removed, the text MUST be parsed by a strict JSON
+parser. Valid JSON contains no trailing comma, so it parses to exactly the
+value it parsed to before.
+
+Nothing else is accepted: comments, single-quoted strings, unquoted keys
+and a second consecutive comma are all still malformed. An SDK MUST NOT
+accept them, so that a settings file loads in every SDK or in none.
+
+**CONFIG-017** (MUST) A parsed file is malformed under CONFIG-012 unless
+its top-level value is an object and its `apis` member, when present, is
+an array whose every element is an object.
+
+Vectors: `spec/vectors/settings-parse.json`.
 
 ### 12.1 Sampling (`SAMPLE`)
 
@@ -1372,6 +1397,61 @@ report is the only one. That is accepted.
 
 Vectors: `spec/vectors/sampling.json`.
 
+### 12.2 Capture (`CAPTURE`)
+
+Capture lets a customer keep request and response bodies on their own
+infrastructure. It exists for APIs whose payloads are their own customers'
+content, where a denylist of key names cannot promise that nothing
+sensitive leaves.
+
+**CAPTURE-001** (MUST) `capture.bodies` is read from two sources: the
+constructor option and the `capture` field of the resolved settings entry.
+A source that is absent, or an object with no `bodies` key, contributes
+`true`.
+
+**CAPTURE-002** (MUST) Bodies are captured only when BOTH sources
+contribute `true`. A `bodies` value other than `true`, or a `capture` value
+that is not an object, contributes `false`. Resolution MUST NOT raise.
+
+This is deliberately not the sampling rule (SAMPLE-014), where code wins
+per route and an invalid value falls back to `"on"`. Sampling only ever
+trims volume. This setting is a privacy control, so a typo or a stale
+second source must fail towards sending less.
+
+**CAPTURE-003** (MUST) When bodies are off, every uploaded entry is built
+exactly as an entry for which no request or response body was captured
+(HAR-006, HAR-007, HAR-011). It is NOT marked `sampled` (WIRE-030): nothing
+was sampled, and per-owner counts are unaffected.
+
+**CAPTURE-004** (MUST) Bodies are removed as the last step before an
+entry is queued for upload, and the check is independent of the sampling
+outcome. SAMPLE-035 (a failed decision is `full`) MUST NOT restore a body.
+
+**CAPTURE-005** (MUST) The error fingerprint (section 5) is computed
+exactly as it is with bodies on, before CAPTURE-004 removes the bodies. A
+fingerprint is therefore identical with this option on or off.
+
+Small pieces of the response body therefore still leave the process
+inside `errorFingerprint`, and a customer choosing this option MUST be
+told so. They are whatever section 5 reads: the value of any body code
+field listed in FP-016, or the normalized error message (section 5.4),
+which for a plain-string body is its leading words.
+
+The fingerprint is computed from the response as the caller received it,
+before redaction. `redact.bodyKeys` does NOT keep a value out of it, with
+this option on or off.
+
+**CAPTURE-006** (MUST) Injection (section 10) is unaffected. Headers, the
+URL and its query string are still captured and redacted (section 4).
+
+**CAPTURE-007** (NOTE) A settings file that is missing or does not parse
+yields no configuration (CONFIG-012), so it is an absent source under
+CAPTURE-001, not a `false` one. An installation that must never send
+bodies SHOULD set the option in code, where it cannot be lost to a
+malformed or undeployed file.
+
+Vectors: `spec/vectors/capture.json`.
+
 ---
 
 ## 13. Safety (`SAFETY`)
@@ -1544,10 +1624,24 @@ option, no method signature and no wire field moved.
 
 ### 16.1 Changelog
 
-- **1.4.1** - INJECT-002: `x-debug` and `x-api-feedback` name the
+- **1.6.1** - INJECT-002: `x-debug` and `x-api-feedback` name the
   `npx restless` CLI instead of `npx api`, which is no longer how users
   reach it. Patch under CHANGE-005, like 1.0.1: the injected header values
   change, but no SDK option, method signature or wire field moves.
+
+- **1.6.0** - Adds capture (section 12.2, `CAPTURE-*`): `capture.bodies`
+  uploads entries without request or response bodies. CONFIG-015 now lists
+  `capture` among the settings fields read at runtime. Adds the
+  `captureConfig` driver op. Minor under CHANGE-005: the default is
+  unchanged, no wire field moves, and a bodies-off entry is one the ingest
+  already accepts (an entry with no body captured).
+
+- **1.5.0** - CONFIG-016 and CONFIG-017: the settings file tolerates
+  trailing commas, and a file whose top level is not an object, or whose
+  `apis` is not an array of objects, is malformed. Adds the `parseSettings`
+  driver op and `settings-parse.json`. Minor under CHANGE-005: every valid
+  file that loaded before loads to the same value; files that were ignored
+  for a trailing comma now load.
 
 - **1.4.0** - HAR-013: the logged URL's scheme honours `Forwarded: proto=`
   and `X-Forwarded-Proto` before the socket, so an app behind a

@@ -139,6 +139,28 @@ routes as `[key, mode]` pairs sorted by key, so the comparison pins the
 normalized keys without depending on object key order. Normalization
 warnings are debug output, not contract surface, and are not returned.
 
+### Settings
+
+| op | input | result |
+|---|---|---|
+| `parseSettings` | `{text: string}` | `{ok: true, value: object}` or `{ok: false}` |
+
+`text` is the raw contents of a settings file. The result is the parsed
+value, or `{ok: false}` for anything malformed under CONTRACT.md
+CONFIG-016 and CONFIG-017. The op MUST NOT raise.
+
+### Capture
+
+| op | input | result |
+|---|---|---|
+| `captureConfig` | `{settings?: any, options?: any}` | `{bodies: boolean}` |
+
+`settings` and `options` are the raw `capture` values from the settings
+file and from code, passed verbatim and possibly invalid (CONTRACT.md
+CAPTURE-001, CAPTURE-002). Unlike the sampling ops, an omitted key and
+`null` are different inputs here: omitted is an absent source, `null` is a
+malformed one. A driver MUST tell them apart.
+
 There is deliberately no op that draws `u`: the output is random.
 SAMPLE-031 and SAMPLE-032 are verified by each SDK's own unit tests.
 

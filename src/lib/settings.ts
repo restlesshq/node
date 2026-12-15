@@ -36,6 +36,8 @@ export interface ApiSettings {
     redact?: RedactSettings;
     /** Validated at runtime by `normalizeSampling`, so typed loosely here. */
     sampling?: unknown;
+    /** `{ bodies: false }` uploads no bodies (CONTRACT.md section 12.2). */
+    capture?: unknown;
   }>;
 }
 
@@ -45,6 +47,7 @@ export interface ApiEntry {
   requestIdPrefix?: string;
   redact?: RedactSettings;
   sampling?: unknown;
+  capture?: unknown;
 }
 
 /**
@@ -64,6 +67,67 @@ function findSettingsFile(startDir: string): string | null {
   }
 }
 
+const JSON_WHITESPACE = new Set([" ", "\t", "\n", "\r"]);
+/** A comma right after one of these (or at the start) follows no value. */
+const NO_VALUE_BEFORE = new Set(["", "{", "[", ",", ":"]);
+
+/**
+ * Drop each trailing comma: one that follows a value and is followed, after
+ * optional JSON whitespace, by `}` or `]` (CONTRACT.md CONFIG-016). Text
+ * inside strings is never touched. Everything else is left for `JSON.parse`
+ * to accept or reject, so this stays a filter and never becomes a parser.
+ */
+export function stripTrailingCommas(text: string): string {
+  let out = "";
+  let inString = false;
+  let lastSignificant = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (inString) {
+      out += ch;
+      if (ch === "\\") out += text[++i] ?? "";
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === ",") {
+      let next = i + 1;
+      while (JSON_WHITESPACE.has(text[next]!)) next++;
+      const closes = text[next] === "}" || text[next] === "]";
+      if (closes && !NO_VALUE_BEFORE.has(lastSignificant)) continue;
+    }
+    if (ch === '"') inString = true;
+    if (!JSON_WHITESPACE.has(ch)) lastSignificant = ch;
+    out += ch;
+  }
+  return out;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Parse the text of a settings file. People edit it by hand, so a trailing
+ * comma is tolerated (CONFIG-016). Text that still does not parse, or does
+ * not have the shape CONFIG-017 requires, is `null`. Never throws.
+ */
+export function parseSettingsText(text: string): ApiSettings | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(stripTrailingCommas(text));
+  } catch {
+    return null;
+  }
+  if (!isObject(parsed)) return null;
+  const { apis } = parsed;
+  if (apis !== undefined && !(Array.isArray(apis) && apis.every(isObject))) {
+    return null;
+  }
+  // Checked above as far as CONFIG-017 goes; fields inside an entry are
+  // validated where they are used (redact, sampling).
+  return parsed as unknown as ApiSettings;
+}
+
 /** Module-level cache — one read per process. */
 let cached: ApiSettings | null | undefined;
 
@@ -74,14 +138,15 @@ export function loadSettings(startDir: string = process.cwd()): ApiSettings | nu
     cached = null;
     return null;
   }
+  let text: string;
   try {
-    const raw = readFileSync(file, "utf8");
-    cached = JSON.parse(raw) as ApiSettings;
-    return cached;
+    text = readFileSync(file, "utf8");
   } catch {
     cached = null;
     return null;
   }
+  cached = parseSettingsText(text);
+  return cached;
 }
 
 /** Test-only — reset the cache. Do not call from production code. */
@@ -94,6 +159,18 @@ export function _resetSettingsCache() {
  * exactly one API defined, return it. If multiple APIs are defined and no
  * name is given, throw — we can't guess.
  */
+/** The runtime view of one `apis[]` entry (CONTRACT.md CONFIG-015). */
+function toEntry(api: ApiSettings["apis"][number]): ApiEntry {
+  return {
+    id: api.id,
+    name: api.name,
+    requestIdPrefix: api.requestIdPrefix,
+    redact: api.redact,
+    sampling: api.sampling,
+    capture: api.capture,
+  };
+}
+
 export function resolveApi(
   settings: ApiSettings | null,
   name?: string,
@@ -111,25 +188,10 @@ export function resolveApi(
           .join(", ")})`,
       );
     }
-    return {
-      id: match.id,
-      name: match.name,
-      requestIdPrefix: match.requestIdPrefix,
-      redact: match.redact,
-      sampling: match.sampling,
-    };
+    return toEntry(match);
   }
 
-  if (settings.apis.length === 1) {
-    const only = settings.apis[0]!;
-    return {
-      id: only.id,
-      name: only.name,
-      requestIdPrefix: only.requestIdPrefix,
-      redact: only.redact,
-      sampling: only.sampling,
-    };
-  }
+  if (settings.apis.length === 1) return toEntry(settings.apis[0]!);
 
   throw new Error(
     `@restlessai/sdk: .restless/settings.json has multiple APIs (${settings.apis

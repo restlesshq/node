@@ -31,6 +31,8 @@ export interface EngineConfig
   redact?: RedactOptions;
   /** Merged and validated by `normalizeSampling`. Absent means all "on". */
   sampling?: NormalizedSampling;
+  /** `false` uploads no request or response body (CAPTURE-003). Default `true`. */
+  captureBodies?: boolean;
 }
 
 /**
@@ -54,6 +56,7 @@ export class CaptureEngine {
   readonly recoveryCache: RecoveryCache;
   private callback: SetupCallback | null = null;
   private redactOpts: RedactOptions;
+  private readonly captureBodies: boolean;
   // The project's public portal origin (scheme + host, no trailing slash),
   // learned from the server's `/v1/request` response. Never derived here.
 
@@ -72,6 +75,7 @@ export class CaptureEngine {
     this.enrichCache = new EnrichCache();
     this.recoveryCache = new RecoveryCache();
     this.redactOpts = cfg.redact || {};
+    this.captureBodies = cfg.captureBodies !== false;
     const hash = cfg.sampling ? samplingHash(cfg.sampling) : null;
     if (cfg.sampling && hash) {
       this.sampling = cfg.sampling;
@@ -379,7 +383,17 @@ export class CaptureEngine {
     ) {
       sanitized.errorFingerprint = this.computeFingerprint(sanitized);
     }
-    this.uploader.push(sanitized);
+    // Dropped last, so redaction and the fingerprint above ran on exactly
+    // what they run on with bodies on (CAPTURE-004, CAPTURE-005).
+    this.uploader.push(
+      this.captureBodies
+        ? sanitized
+        : {
+            ...sanitized,
+            request: { ...sanitized.request, body: undefined },
+            response: { ...sanitized.response, body: undefined },
+          },
+    );
   }
 
   async flush() {
