@@ -293,8 +293,8 @@ Adapters compute the fingerprint once, pre-response, so the same value can be (a
 On **every captured** response we also add (a blocked response gets neither, for the same reason it gets no id header):
 
 - `x-log-url`: deep link to the captured log
-- `x-debug`: the `npx api debug <id>` CLI invocation
-- `x-api-feedback`: the `npx api feedback <id>` CLI invocation, which files feedback against this exact request on the project's API Feedback page
+- `x-debug`: the `npx restless debug <id>` CLI invocation
+- `x-api-feedback`: the `npx restless feedback <id>` CLI invocation, which files feedback against this exact request on the project's API Feedback page
 
 An agent that got a 200 it didn't expect has the same question as one that got a 500, and the header is the only place it can find the answer. On 4xx/5xx **only**, we additionally merge a `debug` object into JSON response bodies with the same links plus a recovery hint — a successful response body is the caller's data, not ours to reshape.
 
