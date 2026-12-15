@@ -118,6 +118,8 @@ Length and tail are counted in **Unicode code points**, not UTF-16 code units. `
 - **JSON body keys:** `password`, `pass`, `pwd`, `token`, `secret`, `apikey`, `accesstoken`, `refreshtoken`, `idtoken`, `sessionid`, `ssn`, `creditcard`, `ccnumber`, `cvv`, `cvc`. Comparison normalizes to lowercase AND strips `-` / `_` (so `api_key` / `apiKey` / `API-Key` all match).
 - **Query string params:** same list as body keys.
 
+Body keys apply to bodies with a JSON content type: `application/json` or any `+json` media type (`isJsonContentType` in `src/lib/contentType.ts`, CONTRACT.md PRIM-036). The `debug` object uses the same test.
+
 Extensions come from two sources, both additive on top of the defaults:
 
 1. **`.restless/settings.json` → `apis[].redact`**: populated by the `restless` setup CLI (it scans the OpenAPI spec + code for custom auth mechanisms). Useful when every deploy of this API needs the same custom redaction.

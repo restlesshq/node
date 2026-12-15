@@ -105,11 +105,11 @@ verified by each SDK's own unit tests, not by vectors.
 | op | input | result |
 |---|---|---|
 | `recoverySlug` | `{method?: string, path?: string}` | `string` |
-| `debugBodyType` | `{contentType: string \| null}` | `boolean` |
+| `jsonContentType` | `{contentType: string \| null}` | `boolean` |
 
-`debugBodyType` answers INJECT-003's `content-type` test alone: whether a
-response with that header value is one the `debug` object may be merged
-into. `null` is an absent header.
+`jsonContentType` answers PRIM-036: whether that `content-type` value names
+JSON. Body redaction (REDACT-023) and the `debug` object (INJECT-003) both
+depend on it. `null` is an absent header.
 
 ### HAR
 

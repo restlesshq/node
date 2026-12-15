@@ -3,6 +3,7 @@ import type { RestlessClient, SetupCallback } from "../index.js";
 import type { SetupResult, CapturedRequest } from "../types.js";
 import type { CaptureEngine } from "../lib/capture.js";
 import type { Fingerprint } from "../lib/fingerprint.js";
+import { isJsonContentType } from "../lib/contentType.js";
 import { newRequestId, formatRequestId } from "../lib/requestId.js";
 
 /** What `restless.setup(cb)` returns. Adapters accept this shape. */
@@ -209,21 +210,6 @@ export function requestScheme(
   return encrypted ? "https" : "http";
 }
 
-/** `type/subtype+json`, with something on both sides of the slash. */
-const JSON_SUFFIX_MEDIA_TYPE = /^[^ \t/]+\/[^ \t/]+\+json$/;
-
-/**
- * Whether a response with this `content-type` may get the `debug` object
- * (CONTRACT.md INJECT-003): anything naming `application/json`, plus any
- * media type with the `+json` suffix, such as `application/problem+json`.
- */
-export function injectsDebugBody(contentType: string | undefined): boolean {
-  const value = (contentType || "").toLowerCase();
-  if (value.includes("application/json")) return true;
-  const mediaType = value.split(";")[0]!.replace(/^[ \t]+|[ \t]+$/g, "");
-  return JSON_SUFFIX_MEDIA_TYPE.test(mediaType);
-}
-
 /**
  * Apply the SDK's internal response-body modifications. Currently this is
  * only the debug object injection on 4xx/5xx JSON responses.
@@ -234,7 +220,7 @@ export function applyInternalBodyMods(
   mutate: ((body: unknown) => unknown) | undefined,
 ): string | undefined {
   if (!body || !mutate) return body;
-  if (!injectsDebugBody(contentType)) return body;
+  if (!isJsonContentType(contentType)) return body;
   try {
     const parsed = JSON.parse(body);
     return JSON.stringify(mutate(parsed));

@@ -343,6 +343,8 @@ Sensitive values are redacted BEFORE anything is sent to the metrics server.
 - **JSON body keys:** `password`, `pass`, `pwd`, `token`, `secret`, `apikey`, `accesstoken`, `refreshtoken`, `idtoken`, `sessionid`, `ssn`, `creditcard`, `ccnumber`, `cvv`, `cvc`
 - **Query params:** same list as body keys
 
+Body keys are redacted in bodies whose `content-type` is `application/json` or a `+json` type such as `application/problem+json` or `application/vnd.api+json`. Other bodies are uploaded as sent.
+
 Matching is case-insensitive AND ignores `-`/`_`, so `api_key` / `apiKey` / `API-KEY` / `APIKEY` all match.
 
 ### Extending

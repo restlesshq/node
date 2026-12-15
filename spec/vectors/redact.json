@@ -598,6 +598,54 @@
       "compare": "json"
     },
     {
+      "id": "redactBody/problem-json",
+      "requirement": "REDACT-023",
+      "op": "redactBody",
+      "input": {
+        "body": "{\"title\":\"Nope\",\"password\":\"hunter2hunter2\"}",
+        "contentType": "application/problem+json"
+      },
+      "expected": "{\"title\":\"Nope\",\"password\":\"<REDACTED:14:ter2>\"}",
+      "compare": "json",
+      "note": "A +json media type is a JSON content type (PRIM-036), so its body is redacted."
+    },
+    {
+      "id": "redactBody/suffix-json-with-parameter",
+      "requirement": "REDACT-023",
+      "op": "redactBody",
+      "input": {
+        "body": "{\"data\":{\"attributes\":{\"token\":\"abcdefghij\"}}}",
+        "contentType": "Application/Vnd.Api+JSON; charset=utf-8"
+      },
+      "expected": "{\"data\":{\"attributes\":{\"token\":\"<REDACTED:10:ghij>\"}}}",
+      "compare": "json"
+    },
+    {
+      "id": "redactBody/suffix-json-extra-denylist",
+      "requirement": "REDACT-023",
+      "op": "redactBody",
+      "input": {
+        "body": "{\"data\":{\"ssn\":\"123-45-6789\"}}",
+        "contentType": "application/vnd.api+json",
+        "extra": [
+          "ssn"
+        ]
+      },
+      "expected": "{\"data\":{\"ssn\":\"<REDACTED:11:6789>\"}}",
+      "compare": "json"
+    },
+    {
+      "id": "redactBody/suffix-xml",
+      "requirement": "REDACT-023",
+      "op": "redactBody",
+      "input": {
+        "body": "{\"password\":\"hunter2hunter2\"}",
+        "contentType": "application/problem+xml"
+      },
+      "expected": "{\"password\":\"hunter2hunter2\"}",
+      "note": "Only the +json suffix counts. Any other suffix passes through unchanged."
+    },
+    {
       "id": "redactBody/unparseable",
       "requirement": "REDACT-024",
       "op": "redactBody",

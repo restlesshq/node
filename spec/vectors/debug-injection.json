@@ -226,171 +226,171 @@
       "note": "The origin is stripped of trailing slashes on ingest (WIRE-023), so the SDK appends directly."
     },
     {
-      "id": "inject/body-type-01",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/01",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/json"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-02",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/02",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/json; charset=utf-8"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-03",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/03",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "Application/JSON"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-04",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/04",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/problem+json"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-05",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/05",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/problem+json; charset=utf-8"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-06",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/06",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "APPLICATION/PROBLEM+JSON"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-07",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/07",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": " \tapplication/problem+json\t ;charset=utf-8"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-08",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/08",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "text/plain; note=application/json"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-09",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/09",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/vnd.api+json"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-10",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/10",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/hal+json; profile=x"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-11",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/11",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/ld+json"
       },
       "expected": true
     },
     {
-      "id": "inject/body-type-12",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/12",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/problem+xml"
       },
       "expected": false
     },
     {
-      "id": "inject/body-type-13",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/13",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/problem+jsonx"
       },
       "expected": false
     },
     {
-      "id": "inject/body-type-14",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/14",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "+json"
       },
       "expected": false
     },
     {
-      "id": "inject/body-type-15",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/15",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "application/+json"
       },
       "expected": false
     },
     {
-      "id": "inject/body-type-16",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/16",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "text/plain; note=application/problem+json"
       },
       "expected": false
     },
     {
-      "id": "inject/body-type-17",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/17",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": "text/plain"
       },
       "expected": false
     },
     {
-      "id": "inject/body-type-18",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/18",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": ""
       },
       "expected": false
     },
     {
-      "id": "inject/body-type-19",
-      "requirement": "INJECT-003",
-      "op": "debugBodyType",
+      "id": "json-content-type/19",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
       "input": {
         "contentType": null
       },
