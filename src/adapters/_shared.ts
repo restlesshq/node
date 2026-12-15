@@ -210,6 +210,19 @@ export function requestScheme(
 }
 
 /**
+ * Whether a response with this `content-type` may get the `debug` object
+ * (CONTRACT.md INJECT-003): anything naming `application/json`, plus the
+ * one structured-syntax type whose spec invites extra members, RFC 9457
+ * `application/problem+json`. Other `+json` types are left alone.
+ */
+export function injectsDebugBody(contentType: string | undefined): boolean {
+  const value = (contentType || "").toLowerCase();
+  if (value.includes("application/json")) return true;
+  const mediaType = value.split(";")[0]!.replace(/^[ \t]+|[ \t]+$/g, "");
+  return mediaType === "application/problem+json";
+}
+
+/**
  * Apply the SDK's internal response-body modifications. Currently this is
  * only the debug object injection on 4xx/5xx JSON responses.
  */
@@ -219,8 +232,7 @@ export function applyInternalBodyMods(
   mutate: ((body: unknown) => unknown) | undefined,
 ): string | undefined {
   if (!body || !mutate) return body;
-  if (!(contentType || "").toLowerCase().includes("application/json"))
-    return body;
+  if (!injectsDebugBody(contentType)) return body;
   try {
     const parsed = JSON.parse(body);
     return JSON.stringify(mutate(parsed));

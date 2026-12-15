@@ -296,7 +296,7 @@ On **every captured** response we also add (a blocked response gets neither, for
 - `x-debug`: the `npx api debug <id>` CLI invocation
 - `x-api-feedback`: the `npx api feedback <id>` CLI invocation, which files feedback against this exact request on the project's API Feedback page
 
-An agent that got a 200 it didn't expect has the same question as one that got a 500, and the header is the only place it can find the answer. On 4xx/5xx **only**, we additionally merge a `debug` object into JSON response bodies with the same links plus a recovery hint — a successful response body is the caller's data, not ours to reshape.
+An agent that got a 200 it didn't expect has the same question as one that got a 500, and the header is the only place it can find the answer. On 4xx/5xx **only**, we additionally merge a `debug` object into JSON response bodies (`application/json` and `application/problem+json`) with the same links plus a recovery hint — a successful response body is the caller's data, not ours to reshape.
 
 Browser callers can only read these headers when the API names them in `Access-Control-Expose-Headers`, so a CORS'd API that wants agents in the browser to see them has to add `x-log-url, x-debug, x-api-feedback` there.
 

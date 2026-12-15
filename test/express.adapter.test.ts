@@ -170,6 +170,30 @@ describe("express adapter (one-liner)", () => {
     expect(JSON.parse(result.body)).toEqual({ error: "slow down" });
   });
 
+  it("injects debug info on a 4xx problem+json response", async () => {
+    const restless = restlessExpress("rdme_test", {
+      baseUrl: "http://localhost:3003",
+      fetch: portalFetch(),
+    });
+    const mw = restless.setup(() => ({}));
+    await warmPortalOrigin(mw);
+
+    const result = await run(
+      mw,
+      (_req, res) => {
+        res.statusCode = 404;
+        res.setHeader("content-type", "application/problem+json; charset=utf-8");
+        res.end('{"type":"about:blank","title":"Not Found","status":404}');
+      },
+      { method: "GET", path: "/missing" },
+    );
+    const parsed = JSON.parse(result.body);
+    expect(parsed.debug.log).toMatch(/^https:\/\/acme\.restlessdocs\.com\/logs\//);
+    expect(parsed.debug.cli).toMatch(/npx api debug/);
+    expect(parsed).toMatchObject({ type: "about:blank", title: "Not Found", status: 404 });
+    expect(result.headers["content-type"]).toBe("application/problem+json; charset=utf-8");
+  });
+
   it("injects debug info on 4xx JSON responses", async () => {
     const restless = restlessExpress("rdme_test", {
       baseUrl: "http://localhost:3003",

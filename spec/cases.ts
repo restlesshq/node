@@ -512,6 +512,30 @@ export const INJECTION_CASES: CaseDef[] = [
   { id: "inject/trailing-slash-origin", requirement: "WIRE-023", op: "debugInjection",
     input: { status: 404, requestId: INJECT_ID, portalUrl: PORTAL, method: "GET", path: "/x" },
     note: "The origin is stripped of trailing slashes on ingest (WIRE-023), so the SDK appends directly." },
+  ...[
+    "application/json",
+    "application/json; charset=utf-8",
+    "Application/JSON",
+    "application/problem+json",
+    "application/problem+json; charset=utf-8",
+    "APPLICATION/PROBLEM+JSON",
+    " \tapplication/problem+json\t ;charset=utf-8",
+    "text/plain; note=application/json",
+    "application/vnd.api+json",
+    "application/hal+json",
+    "application/problem+xml",
+    "application/x-problem+json",
+    "application/problem+jsonx",
+    "text/plain; note=application/problem+json",
+    "text/plain",
+    "",
+    null,
+  ].map((contentType, n): CaseDef => ({
+    id: `inject/body-type-${String(n + 1).padStart(2, "0")}`,
+    requirement: "INJECT-003",
+    op: "debugBodyType",
+    input: { contentType },
+  })),
 ];
 
 // ---------------------------------------------------------------------------

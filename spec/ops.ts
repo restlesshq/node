@@ -37,6 +37,7 @@ import {
 } from "../src/lib/requestId.js";
 import {
   buildDebugInjection,
+  injectsDebugBody,
   recoverySlug,
   requestIdResponseHeaders,
   requestScheme,
@@ -121,6 +122,7 @@ export const OPS: Record<string, (input: Input) => unknown> = {
     ),
 
   // --- injection ---
+  debugBodyType: (i) => injectsDebugBody(j(i.contentType) ?? undefined),
   recoverySlug: (i) => recoverySlug(j(i.method) ?? undefined, j(i.path) ?? undefined),
 
   // --- HAR ---

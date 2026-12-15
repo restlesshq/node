@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   buildDebugInjection,
   applyInternalBodyMods,
+  injectsDebugBody,
   resolveBlock,
   requestIdResponseHeaders,
   isSetupHandle,
@@ -180,11 +181,61 @@ describe("applyInternalBodyMods", () => {
     expect(JSON.parse(out!)).toEqual({ a: 1, added: true });
   });
 
+  it("applies the mutator on a problem+json body", () => {
+    const out = applyInternalBodyMods(
+      '{"title":"Not Found","status":404}',
+      "application/problem+json; charset=utf-8",
+      (b: any) => ({ ...b, added: true }),
+    );
+    expect(JSON.parse(out!)).toEqual({ title: "Not Found", status: 404, added: true });
+  });
+
+  it("leaves other +json types alone", () => {
+    const body = '{"errors":[{"status":"404"}]}';
+    expect(
+      applyInternalBodyMods(body, "application/vnd.api+json", (b: any) => ({ ...b, added: true })),
+    ).toBe(body);
+  });
+
   it("swallows JSON parse errors", () => {
     const out = applyInternalBodyMods("not json", "application/json", () => ({
       ok: true,
     }));
     expect(out).toBe("not json");
+  });
+});
+
+describe("injectsDebugBody", () => {
+  it.each([
+    "application/json",
+    "application/json; charset=utf-8",
+    "Application/JSON",
+    "application/problem+json",
+    "application/problem+json; charset=utf-8",
+    "APPLICATION/PROBLEM+JSON",
+    "  application/problem+json ;charset=utf-8",
+  ])("is true for %s", (contentType) => {
+    expect(injectsDebugBody(contentType)).toBe(true);
+  });
+
+  it.each([
+    undefined,
+    "",
+    "text/plain",
+    "text/html; charset=utf-8",
+    "application/vnd.api+json",
+    "application/hal+json",
+    "application/ld+json",
+    "application/problem+xml",
+    "application/x-problem+json",
+    "application/problem+jsonx",
+    "text/plain; note=application/problem+json",
+  ])("is false for %s", (contentType) => {
+    expect(injectsDebugBody(contentType)).toBe(false);
+  });
+
+  it("keeps matching application/json anywhere in the value, as before", () => {
+    expect(injectsDebugBody("text/plain; note=application/json")).toBe(true);
   });
 });
 

@@ -105,6 +105,11 @@ verified by each SDK's own unit tests, not by vectors.
 | op | input | result |
 |---|---|---|
 | `recoverySlug` | `{method?: string, path?: string}` | `string` |
+| `debugBodyType` | `{contentType: string \| null}` | `boolean` |
+
+`debugBodyType` answers INJECT-003's `content-type` test alone: whether a
+response with that header value is one the `debug` object may be merged
+into. `null` is an absent header.
 
 ### HAR
 

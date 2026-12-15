@@ -1,6 +1,6 @@
 # Restless SDK Contract
 
-**Spec version:** 1.6.0
+**Spec version:** 1.7.0
 **Status:** Draft
 **Reference implementation:** `@restlessai/sdk` (this repository)
 
@@ -1046,8 +1046,21 @@ status. The `debug` body object (INJECT-003) is merged only when
 
 **INJECT-003** (MUST) A `debug` object is merged into the response body
 ONLY when the body is a JSON object (not an array, not a scalar) and the
-`content-type` contains `application/json`. Its fields are `log`, `cli`,
-and `recovery`.
+`content-type`, lowercased, either
+
+- contains `application/json`, or
+- has the media type `application/problem+json` (RFC 9457). The media type
+  is the value up to the first `;`, with leading and trailing spaces and
+  tabs removed.
+
+Its fields are `log`, `cli`, and `recovery`.
+
+No other structured-syntax type gets one: not `application/vnd.api+json`,
+not `application/hal+json`, not `+json` in general. Each of those defines
+which top-level members a document may have, and a member the SDK adds can
+make a customer's response invalid in its own format. RFC 9457 is the
+exception because it tells clients to ignore extension members they do not
+recognize. The response's `content-type` is never changed.
 
 **INJECT-004** (MUST) `debug.recovery` contains the dig-in line:
 
@@ -1623,6 +1636,13 @@ lifted the status gate on two headers, which is observable, but no SDK
 option, no method signature and no wire field moved.
 
 ### 16.1 Changelog
+
+- **1.7.0** - INJECT-003: the `debug` object is also merged into
+  `application/problem+json` error bodies. Adds the `debugBodyType` driver
+  op and its vectors in `debug-injection.json`. Minor under CHANGE-005: no
+  option, method or wire field moves. A service that answers errors as
+  `application/problem+json` starts returning a `debug` member on upgrade,
+  as its `application/json` errors already do.
 
 - **1.6.0** - Adds capture (section 12.2, `CAPTURE-*`): `capture.bodies`
   uploads entries without request or response bodies. CONFIG-015 now lists
