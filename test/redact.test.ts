@@ -148,6 +148,34 @@ describe("redactBody", () => {
     expect(parsed.auths[0].token).toMatch(/^<REDACTED:/);
   });
 
+  it.each([
+    "application/problem+json",
+    "application/vnd.api+json; charset=utf-8",
+    "APPLICATION/HAL+JSON",
+  ])("redacts a %s body", (contentType) => {
+    const out = redactBody(
+      JSON.stringify({ title: "Nope", password: "hunter2hunter2" }),
+      contentType,
+    );
+    const parsed = JSON.parse(out!);
+    expect(parsed.title).toBe("Nope");
+    expect(parsed.password).toMatch(/^<REDACTED:/);
+  });
+
+  it("applies redact.bodyKeys to a +json body", () => {
+    const out = redactBody(
+      JSON.stringify({ data: { attributes: { ssn: "123-45-6789" } } }),
+      "application/vnd.api+json",
+      ["ssn"],
+    );
+    expect(JSON.parse(out!).data.attributes.ssn).toMatch(/^<REDACTED/);
+  });
+
+  it("leaves a +xml body unchanged", () => {
+    const body = '{"password":"hunter2hunter2"}';
+    expect(redactBody(body, "application/problem+xml")).toBe(body);
+  });
+
   it("leaves non-JSON unchanged", () => {
     expect(redactBody("plain text", "text/plain")).toBe("plain text");
   });

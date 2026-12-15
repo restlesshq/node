@@ -1,6 +1,6 @@
 # Restless SDK Contract
 
-**Spec version:** 1.6.1
+**Spec version:** 1.7.0
 **Status:** Draft
 **Reference implementation:** `@restlessai/sdk` (this repository)
 
@@ -260,6 +260,20 @@ trips on data they are not modifying. Round trips are lossy, differently
 in each language: JavaScript silently truncates integers above 2^53 and
 renders `1.0` as `1`; Python preserves both. See REDACT-020.
 
+**PRIM-036** (MUST) A `content-type` value is a **JSON content type** when,
+lowercased, it either
+
+- contains `application/json`, or
+- has a media type with the `+json` structured syntax suffix (RFC 6839),
+  such as `application/problem+json` or `application/vnd.api+json`. The
+  media type is the value up to the first `;`, with leading and trailing
+  spaces and tabs removed. It has the suffix when it fully matches
+  `^[^ \t/]+/[^ \t/]+\+json$`.
+
+An absent or empty value is not a JSON content type. Body redaction
+(REDACT-023) and the `debug` object (INJECT-003) MUST use this one test, so
+a body an SDK edits as JSON is always a body it redacts as JSON.
+
 ### 2.5 Timestamps
 
 **PRIM-040** (MUST) Timestamps on the wire MUST be ISO 8601 UTC with
@@ -458,9 +472,9 @@ with no regex-dialect or escape-decoding differences to get wrong.
 redacted recursively (into nested objects and through arrays) and
 re-serialized under PRIM-030, PRIM-031 and PRIM-032.
 
-**REDACT-023** (MUST) Redaction applies only when the `Content-Type`
-contains `application/json` (case-insensitive substring match). Any other
-content type passes through unchanged.
+**REDACT-023** (MUST) Redaction applies only when the `Content-Type` is a
+JSON content type (PRIM-036). Any other content type passes through
+unchanged.
 
 **REDACT-024** (MUST) A body that does not parse as JSON passes through
 unchanged. It MUST NOT raise.
@@ -1046,8 +1060,8 @@ status. The `debug` body object (INJECT-003) is merged only when
 
 **INJECT-003** (MUST) A `debug` object is merged into the response body
 ONLY when the body is a JSON object (not an array, not a scalar) and the
-`content-type` contains `application/json`. Its fields are `log`, `cli`,
-and `recovery`.
+`content-type` is a JSON content type (PRIM-036). Its fields are `log`,
+`cli`, and `recovery`. The response's `content-type` is never changed.
 
 **INJECT-004** (MUST) `debug.recovery` contains the dig-in line:
 
@@ -1623,6 +1637,17 @@ lifted the status gate on two headers, which is observable, but no SDK
 option, no method signature and no wire field moved.
 
 ### 16.1 Changelog
+
+- **1.7.0** - PRIM-036 defines a JSON content type: one that contains
+  `application/json`, or whose media type has the `+json` suffix, such as
+  `application/problem+json`. INJECT-003 and REDACT-023 both use it, so the
+  `debug` object is merged into `+json` error bodies and `+json` request
+  and response bodies are redacted. Adds the `jsonContentType` driver op
+  and its vectors in `redact.json`. Minor under CHANGE-005: no
+  option, method or wire field moves. On upgrade, a service that answers
+  errors with a `+json` type starts returning a `debug` member, as its
+  `application/json` errors already do, and its uploaded `+json` bodies
+  have denylisted keys redacted, where before they were uploaded as sent.
 
 - **1.6.1** - INJECT-002: `x-debug` and `x-api-feedback` name the
   `npx restless` CLI instead of `npx api`, which is no longer how users

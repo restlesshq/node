@@ -180,6 +180,24 @@ describe("applyInternalBodyMods", () => {
     expect(JSON.parse(out!)).toEqual({ a: 1, added: true });
   });
 
+  it("applies the mutator on a problem+json body", () => {
+    const out = applyInternalBodyMods(
+      '{"title":"Not Found","status":404}',
+      "application/problem+json; charset=utf-8",
+      (b: any) => ({ ...b, added: true }),
+    );
+    expect(JSON.parse(out!)).toEqual({ title: "Not Found", status: 404, added: true });
+  });
+
+  it("applies the mutator on any other +json body", () => {
+    const out = applyInternalBodyMods(
+      '{"errors":[{"status":"404"}]}',
+      "application/vnd.api+json",
+      (b: any) => ({ ...b, added: true }),
+    );
+    expect(JSON.parse(out!)).toEqual({ errors: [{ status: "404" }], added: true });
+  });
+
   it("swallows JSON parse errors", () => {
     const out = applyInternalBodyMods("not json", "application/json", () => ({
       ok: true,

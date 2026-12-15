@@ -72,8 +72,13 @@ idiomatic casing in its public API but MUST accept these names here.
 | `redactValue` | `{value: string}` | `string` |
 | `redactHeaders` | `{headers: object, extra?: string[]}` | `object` |
 | `redactUrl` | `{url: string, extra?: string[]}` | `string` |
+| `jsonContentType` | `{contentType: string \| null}` | `boolean` |
 | `redactBody` | `{body: string\|null, contentType: string\|null, extra?: string[]}` | `string\|null` |
 | `truncateBody` | `{body: string\|null, maxBytes: number}` | `string\|null` |
+
+`jsonContentType` answers PRIM-036: whether that `content-type` value names
+JSON. Body redaction (REDACT-023) and the `debug` object (INJECT-003) both
+depend on it. `null` is an absent header.
 
 ### Fingerprinting
 

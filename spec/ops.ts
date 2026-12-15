@@ -24,6 +24,7 @@ import {
   redactBody,
   truncateBody,
 } from "../src/lib/redact.js";
+import { isJsonContentType } from "../src/lib/contentType.js";
 import {
   fingerprint,
   normalizeRoute,
@@ -67,6 +68,7 @@ export const OPS: Record<string, (input: Input) => unknown> = {
   redactValue: (i) => redactValue(i.value),
   redactHeaders: (i) => redactHeaders(i.headers, i.extra ?? []),
   redactUrl: (i) => redactUrl(i.url, i.extra ?? []),
+  jsonContentType: (i) => isJsonContentType(j(i.contentType) ?? undefined),
   redactBody: (i) => j(redactBody(j(i.body) ?? undefined, j(i.contentType) ?? undefined, i.extra ?? [])),
   truncateBody: (i) => j(truncateBody(j(i.body) ?? undefined, i.maxBytes)),
 

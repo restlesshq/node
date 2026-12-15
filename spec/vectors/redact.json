@@ -1,7 +1,7 @@
 {
   "$generated": "GENERATED FILE - do not edit by hand. Inputs live in spec/cases.ts; run `npm run spec:vectors` to regenerate.",
   "$contract": "spec/CONTRACT.md",
-  "specVersion": "1.6.1",
+  "specVersion": "1.7.0",
   "cases": [
     {
       "id": "redactValue/long",
@@ -596,6 +596,225 @@
       },
       "expected": "{\"password\":\"<REDACTED:14:ter2>\"}",
       "compare": "json"
+    },
+    {
+      "id": "json-content-type/01",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/json"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/02",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/json; charset=utf-8"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/03",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "Application/JSON"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/04",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/problem+json"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/05",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/problem+json; charset=utf-8"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/06",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "APPLICATION/PROBLEM+JSON"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/07",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": " \tapplication/problem+json\t ;charset=utf-8"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/08",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "text/plain; note=application/json"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/09",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/vnd.api+json"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/10",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/hal+json; profile=x"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/11",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/ld+json"
+      },
+      "expected": true
+    },
+    {
+      "id": "json-content-type/12",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/problem+xml"
+      },
+      "expected": false
+    },
+    {
+      "id": "json-content-type/13",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/problem+jsonx"
+      },
+      "expected": false
+    },
+    {
+      "id": "json-content-type/14",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "+json"
+      },
+      "expected": false
+    },
+    {
+      "id": "json-content-type/15",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "application/+json"
+      },
+      "expected": false
+    },
+    {
+      "id": "json-content-type/16",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "text/plain; note=application/problem+json"
+      },
+      "expected": false
+    },
+    {
+      "id": "json-content-type/17",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": "text/plain"
+      },
+      "expected": false
+    },
+    {
+      "id": "json-content-type/18",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": ""
+      },
+      "expected": false
+    },
+    {
+      "id": "json-content-type/19",
+      "requirement": "PRIM-036",
+      "op": "jsonContentType",
+      "input": {
+        "contentType": null
+      },
+      "expected": false
+    },
+    {
+      "id": "redactBody/problem-json",
+      "requirement": "REDACT-023",
+      "op": "redactBody",
+      "input": {
+        "body": "{\"title\":\"Nope\",\"password\":\"hunter2hunter2\"}",
+        "contentType": "application/problem+json"
+      },
+      "expected": "{\"title\":\"Nope\",\"password\":\"<REDACTED:14:ter2>\"}",
+      "compare": "json",
+      "note": "A +json media type is a JSON content type (PRIM-036), so its body is redacted."
+    },
+    {
+      "id": "redactBody/suffix-json-with-parameter",
+      "requirement": "REDACT-023",
+      "op": "redactBody",
+      "input": {
+        "body": "{\"data\":{\"attributes\":{\"token\":\"abcdefghij\"}}}",
+        "contentType": "Application/Vnd.Api+JSON; charset=utf-8"
+      },
+      "expected": "{\"data\":{\"attributes\":{\"token\":\"<REDACTED:10:ghij>\"}}}",
+      "compare": "json"
+    },
+    {
+      "id": "redactBody/suffix-json-extra-denylist",
+      "requirement": "REDACT-023",
+      "op": "redactBody",
+      "input": {
+        "body": "{\"data\":{\"ssn\":\"123-45-6789\"}}",
+        "contentType": "application/vnd.api+json",
+        "extra": [
+          "ssn"
+        ]
+      },
+      "expected": "{\"data\":{\"ssn\":\"<REDACTED:11:6789>\"}}",
+      "compare": "json"
+    },
+    {
+      "id": "redactBody/suffix-xml",
+      "requirement": "REDACT-023",
+      "op": "redactBody",
+      "input": {
+        "body": "{\"password\":\"hunter2hunter2\"}",
+        "contentType": "application/problem+xml"
+      },
+      "expected": "{\"password\":\"hunter2hunter2\"}",
+      "note": "Only the +json suffix counts. Any other suffix passes through unchanged."
     },
     {
       "id": "redactBody/unparseable",

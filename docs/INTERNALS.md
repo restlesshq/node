@@ -118,6 +118,8 @@ Length and tail are counted in **Unicode code points**, not UTF-16 code units. `
 - **JSON body keys:** `password`, `pass`, `pwd`, `token`, `secret`, `apikey`, `accesstoken`, `refreshtoken`, `idtoken`, `sessionid`, `ssn`, `creditcard`, `ccnumber`, `cvv`, `cvc`. Comparison normalizes to lowercase AND strips `-` / `_` (so `api_key` / `apiKey` / `API-Key` all match).
 - **Query string params:** same list as body keys.
 
+Body keys apply to bodies with a JSON content type: `application/json` or any `+json` media type (`isJsonContentType` in `src/lib/contentType.ts`, CONTRACT.md PRIM-036). The `debug` object uses the same test.
+
 Extensions come from two sources, both additive on top of the defaults:
 
 1. **`.restless/settings.json` → `apis[].redact`**: populated by the `restless` setup CLI (it scans the OpenAPI spec + code for custom auth mechanisms). Useful when every deploy of this API needs the same custom redaction.
@@ -296,7 +298,7 @@ On **every captured** response we also add (a blocked response gets neither, for
 - `x-debug`: the `npx restless debug <id>` CLI invocation
 - `x-api-feedback`: the `npx restless feedback <id>` CLI invocation, which files feedback against this exact request on the project's API Feedback page
 
-An agent that got a 200 it didn't expect has the same question as one that got a 500, and the header is the only place it can find the answer. On 4xx/5xx **only**, we additionally merge a `debug` object into JSON response bodies with the same links plus a recovery hint — a successful response body is the caller's data, not ours to reshape.
+An agent that got a 200 it didn't expect has the same question as one that got a 500, and the header is the only place it can find the answer. On 4xx/5xx **only**, we additionally merge a `debug` object into JSON response bodies (`application/json` and any `+json` type, such as `application/problem+json`) with the same links plus a recovery hint — a successful response body is the caller's data, not ours to reshape.
 
 Browser callers can only read these headers when the API names them in `Access-Control-Expose-Headers`, so a CORS'd API that wants agents in the browser to see them has to add `x-log-url, x-debug, x-api-feedback` there.
 

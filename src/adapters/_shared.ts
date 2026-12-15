@@ -3,6 +3,7 @@ import type { RestlessClient, SetupCallback } from "../index.js";
 import type { SetupResult, CapturedRequest } from "../types.js";
 import type { CaptureEngine } from "../lib/capture.js";
 import type { Fingerprint } from "../lib/fingerprint.js";
+import { isJsonContentType } from "../lib/contentType.js";
 import { newRequestId, formatRequestId } from "../lib/requestId.js";
 
 /** What `restless.setup(cb)` returns. Adapters accept this shape. */
@@ -219,8 +220,7 @@ export function applyInternalBodyMods(
   mutate: ((body: unknown) => unknown) | undefined,
 ): string | undefined {
   if (!body || !mutate) return body;
-  if (!(contentType || "").toLowerCase().includes("application/json"))
-    return body;
+  if (!isJsonContentType(contentType)) return body;
   try {
     const parsed = JSON.parse(body);
     return JSON.stringify(mutate(parsed));

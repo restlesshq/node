@@ -12,6 +12,8 @@
  * in `mask()` — one pattern across the SDK, not two.
  */
 
+import { isJsonContentType } from "./contentType.js";
+
 /** Values shorter than this get no tail preview. */
 const TAIL_MIN_LENGTH = 8;
 const TAIL_CHARS = 4;
@@ -338,8 +340,7 @@ export function redactBody(
   extra: string[] = [],
 ): string | undefined {
   if (!body) return body;
-  if (!(contentType || "").toLowerCase().includes("application/json"))
-    return body;
+  if (!isJsonContentType(contentType)) return body;
   try {
     const parsed = JSON.parse(body);
     const deny = buildDenySet(DEFAULT_BODY_KEY_DENYLIST, extra);

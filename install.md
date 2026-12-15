@@ -343,6 +343,8 @@ Sensitive values are redacted BEFORE anything is sent to the metrics server.
 - **JSON body keys:** `password`, `pass`, `pwd`, `token`, `secret`, `apikey`, `accesstoken`, `refreshtoken`, `idtoken`, `sessionid`, `ssn`, `creditcard`, `ccnumber`, `cvv`, `cvc`
 - **Query params:** same list as body keys
 
+Body keys are redacted in bodies whose `content-type` is `application/json` or a `+json` type such as `application/problem+json` or `application/vnd.api+json`. Other bodies are uploaded as sent.
+
 Matching is case-insensitive AND ignores `-`/`_`, so `api_key` / `apiKey` / `API-KEY` / `APIKEY` all match.
 
 ### Extending
@@ -425,7 +427,7 @@ Rules an installer should know:
 The SDK adds debug info to make error triage trivial:
 
 - Response headers, on **every** status of a captured response (so not on a blocked one - see §10): `x-log-url: <portalOrigin>/logs/<id>`, `x-debug: npx restless debug <id>`, `x-api-feedback: npx restless feedback <id>`
-- Response body, only on status **>= 400** and only when `content-type: application/json`: a `debug: { log, cli, recovery }` key merged into the top-level object
+- Response body, only on status **>= 400** and only when the `content-type` is `application/json` or a `+json` type such as `application/problem+json`: a `debug: { log, cli, recovery }` key merged into the top-level object
 
 `<portalOrigin>` is your project's public docs host, which the server tells the SDK on each upload. Until the first upload round-trips (a few requests at most), `x-log-url` is omitted rather than guessed: a URL that 404s is worse than no URL. The ingest host is never used for these links. `x-debug` and `x-api-feedback` carry no URL, so they are present from the very first response.
 
