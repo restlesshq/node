@@ -189,7 +189,7 @@ describe("express adapter (one-liner)", () => {
     );
     const parsed = JSON.parse(result.body);
     expect(parsed.debug.log).toMatch(/^https:\/\/acme\.restlessdocs\.com\/logs\//);
-    expect(parsed.debug.cli).toMatch(/npx api debug/);
+    expect(parsed.debug.cli).toMatch(/npx restless debug/);
     expect(parsed).toMatchObject({ type: "about:blank", title: "Not Found", status: 404 });
     expect(result.headers["content-type"]).toBe("application/problem+json; charset=utf-8");
   });
@@ -220,12 +220,12 @@ describe("express adapter (one-liner)", () => {
     );
     // The ingest origin is an upload target, never a log-URL host.
     expect(result.headers["x-log-url"]).not.toContain("localhost:3003");
-    expect(result.headers["x-debug"]).toMatch(/npx api debug/);
-    expect(result.headers["x-api-feedback"]).toMatch(/npx api feedback/);
+    expect(result.headers["x-debug"]).toMatch(/npx restless debug/);
+    expect(result.headers["x-api-feedback"]).toMatch(/npx restless feedback/);
     const parsed = JSON.parse(result.body);
     expect(parsed.debug).toBeDefined();
     expect(parsed.debug.log).toMatch(/\/logs\//);
-    expect(parsed.debug.cli).toMatch(/npx api debug/);
+    expect(parsed.debug.cli).toMatch(/npx restless debug/);
     expect(parsed.error).toBe("not found");
   });
 
@@ -251,8 +251,8 @@ describe("express adapter (one-liner)", () => {
     expect(result.headers["x-log-url"]).toMatch(
       /^https:\/\/acme\.restlessdocs\.com\/logs\//,
     );
-    expect(result.headers["x-debug"]).toMatch(/npx api debug/);
-    expect(result.headers["x-api-feedback"]).toMatch(/npx api feedback/);
+    expect(result.headers["x-debug"]).toMatch(/npx restless debug/);
+    expect(result.headers["x-api-feedback"]).toMatch(/npx restless feedback/);
     // The body is the caller's data. Untouched.
     expect(JSON.parse(result.body)).toEqual({ hello: "world" });
     expect(JSON.parse(result.body)).toEqual({ hello: "world" });

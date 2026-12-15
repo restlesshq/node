@@ -96,8 +96,8 @@ export function buildDebugInjection(args: {
   mutateJsonBody?: (body: unknown) => unknown;
 } {
   const display = formatRequestId(args.requestId, args.prefix);
-  const debugCmd = `npx api debug ${display}`;
-  const feedbackCmd = `npx api feedback ${display}`;
+  const debugCmd = `npx restless debug ${display}`;
+  const feedbackCmd = `npx restless feedback ${display}`;
 
   // Neither CLI header carries a URL, so both survive a missing portal
   // origin (INJECT-002, INJECT-006).

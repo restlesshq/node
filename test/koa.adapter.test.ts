@@ -139,7 +139,7 @@ describe("koa adapter: debug object on a +json error", () => {
     });
     await mw(ctx, async () => {});
 
-    expect((ctx.body as any).debug.cli).toMatch(/npx api debug/);
+    expect((ctx.body as any).debug.cli).toMatch(/npx restless debug/);
     expect((ctx.body as any).title).toBe("Not Found");
     expect(ctx.response.headers["content-type"]).toBe("application/problem+json; charset=utf-8");
   });

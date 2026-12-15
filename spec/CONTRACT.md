@@ -1052,9 +1052,9 @@ status. The `debug` body object (INJECT-003) is merged only when
 
 - `x-log-url`: `<portalOrigin>/logs/<rawRequestId>`, OMITTED when no portal
   origin has been learned (INJECT-006)
-- `x-debug`: `npx api debug <displayRequestId>`, always set (it carries no
+- `x-debug`: `npx restless debug <displayRequestId>`, always set (it carries no
   URL, so nothing can make it unresolvable)
-- `x-api-feedback`: `npx api feedback <displayRequestId>`, always set (it
+- `x-api-feedback`: `npx restless feedback <displayRequestId>`, always set (it
   carries no URL, so nothing can make it unresolvable). `displayRequestId`
   is the same `formatRequestId` value `x-debug` uses.
 
@@ -1648,6 +1648,11 @@ option, no method signature and no wire field moved.
   errors with a `+json` type starts returning a `debug` member, as its
   `application/json` errors already do, and its uploaded `+json` bodies
   have denylisted keys redacted, where before they were uploaded as sent.
+
+- **1.6.1** - INJECT-002: `x-debug` and `x-api-feedback` name the
+  `npx restless` CLI instead of `npx api`, which is no longer how users
+  reach it. Patch under CHANGE-005, like 1.0.1: the injected header values
+  change, but no SDK option, method signature or wire field moves.
 
 - **1.6.0** - Adds capture (section 12.2, `CAPTURE-*`): `capture.bodies`
   uploads entries without request or response bodies. CONFIG-015 now lists
