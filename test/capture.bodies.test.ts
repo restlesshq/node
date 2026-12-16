@@ -117,7 +117,11 @@ describe("captureBodies: false does no work on bodies it will not send", () => {
 
   it("does not parse an error's response body when the adapter already fingerprinted it", async () => {
     const captured = jsonError();
-    captured.errorFingerprint = { key: "422:post:/pets/{id}:x", strategy: "message" } as any;
+    captured.errorFingerprint = {
+      key: "422:POST:/pets/{id}:x",
+      strategy: "message",
+      reason: "set by the adapter",
+    };
     const parse = vi.spyOn(JSON, "parse");
     const sent = await upload(captured, { captureBodies: false });
     expect(parse).not.toHaveBeenCalledWith(captured.response.body);
@@ -125,9 +129,9 @@ describe("captureBodies: false does no work on bodies it will not send", () => {
   });
 
   it("keeps the fingerprint identical to bodies-on when a redacted key feeds it", async () => {
-    const redact = { headers: [], queryParams: [], bodyKeys: ["message"] };
-    const off = await upload(jsonError(), { captureBodies: false, redact } as any);
-    const on = await upload(jsonError(), { redact } as any);
+    const redact = { bodyKeys: ["message"] };
+    const off = await upload(jsonError(), { captureBodies: false, redact });
+    const on = await upload(jsonError(), { redact });
     expect(on[0].errorFingerprint).toBeDefined();
     expect(off[0].errorFingerprint).toEqual(on[0].errorFingerprint);
   });

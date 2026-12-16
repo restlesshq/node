@@ -16,7 +16,6 @@ import {
   makeAdapterClient,
   type AdapterClient,
 } from "../lib/adapterFactory.js";
-import { safeStringifyReqBody } from "../lib/har.js";
 
 /**
  * Marker Fastify reads on a plugin function: `true` means "skip the
@@ -210,9 +209,7 @@ async function restlessFastifyPlugin(fastify: any, handle: SetupHandle) {
         method: req.raw.method || "GET",
         url: state.fullUrl,
         headers: state.reqHeaders,
-        body: engine.capturesBodies
-          ? safeStringifyReqBody(req.body, state.reqHeaders["content-type"])
-          : undefined,
+        body: engine.requestBody(req.body, state.reqHeaders["content-type"]),
       },
       response: {
         status: reply.statusCode,

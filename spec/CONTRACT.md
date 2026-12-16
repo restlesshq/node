@@ -1,6 +1,6 @@
 # Restless SDK Contract
 
-**Spec version:** 1.7.0
+**Spec version:** 1.7.1
 **Status:** Draft
 **Reference implementation:** `@restlessai/sdk` (this repository)
 
@@ -1464,6 +1464,16 @@ CAPTURE-001, not a `false` one. An installation that must never send
 bodies SHOULD set the option in code, where it cannot be lost to a
 malformed or undeployed file.
 
+**CAPTURE-008** (NOTE) CAPTURE-004 and CAPTURE-005 fix what an entry
+contains, not how much work an SDK does to build it. With bodies off, an
+SDK MAY skip any work on a body that cannot change the entry: reading or
+serializing a request body, and redacting or truncating either body. The
+one body that can change the entry is the response body of a status >= 400
+response whose fingerprint is not yet computed, and it MUST go through the
+same steps it goes through with bodies on before the fingerprint reads it.
+An SDK SHOULD skip the rest, since that work grows with the size of a body
+that is never sent.
+
 Vectors: `spec/vectors/capture.json`.
 
 ---
@@ -1637,6 +1647,10 @@ lifted the status gate on two headers, which is observable, but no SDK
 option, no method signature and no wire field moved.
 
 ### 16.1 Changelog
+
+- **1.7.1** - Adds CAPTURE-008, a note: with bodies off an SDK may skip
+  work on a body that cannot change the entry, and should. Patch under
+  CHANGE-005: no entry, fingerprint, option or wire field changes.
 
 - **1.7.0** - PRIM-036 defines a JSON content type: one that contains
   `application/json`, or whose media type has the `+json` suffix, such as
