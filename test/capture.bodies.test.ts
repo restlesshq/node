@@ -83,6 +83,60 @@ describe("captureBodies: false", () => {
   });
 });
 
+describe("captureBodies: false does no work on bodies it will not send", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function jsonSuccess(): Captured {
+    const captured = jsonError();
+    captured.response.status = 200;
+    return captured;
+  }
+
+  it("does not parse the bodies of a successful request", async () => {
+    const captured = jsonSuccess();
+    const parse = vi.spyOn(JSON, "parse");
+    await upload(captured, { captureBodies: false });
+    expect(parse).not.toHaveBeenCalledWith(captured.request.body);
+    expect(parse).not.toHaveBeenCalledWith(captured.response.body);
+  });
+
+  it("does parse them with bodies on, so the check above means something", async () => {
+    const captured = jsonSuccess();
+    const parse = vi.spyOn(JSON, "parse");
+    await upload(captured);
+    expect(parse).toHaveBeenCalledWith(captured.request.body);
+    expect(parse).toHaveBeenCalledWith(captured.response.body);
+  });
+
+  it("does not parse the request body of an error", async () => {
+    const captured = jsonError();
+    const parse = vi.spyOn(JSON, "parse");
+    await upload(captured, { captureBodies: false });
+    expect(parse).not.toHaveBeenCalledWith(captured.request.body);
+  });
+
+  it("does not parse an error's response body when the adapter already fingerprinted it", async () => {
+    const captured = jsonError();
+    captured.errorFingerprint = {
+      key: "422:POST:/pets/{id}:x",
+      strategy: "message",
+      reason: "set by the adapter",
+    };
+    const parse = vi.spyOn(JSON, "parse");
+    const sent = await upload(captured, { captureBodies: false });
+    expect(parse).not.toHaveBeenCalledWith(captured.response.body);
+    expect(sent[0].errorFingerprint).toEqual(captured.errorFingerprint);
+  });
+
+  it("keeps the fingerprint identical to bodies-on when a redacted key feeds it", async () => {
+    const redact = { bodyKeys: ["message"] };
+    const off = await upload(jsonError(), { captureBodies: false, redact });
+    const on = await upload(jsonError(), { redact });
+    expect(on[0].errorFingerprint).toBeDefined();
+    expect(off[0].errorFingerprint).toEqual(on[0].errorFingerprint);
+  });
+});
+
 it("captureBodies defaults to true", async () => {
   const wire = JSON.stringify(await upload(jsonError()));
   expect(wire).toContain("RES_BODY_MARKER");

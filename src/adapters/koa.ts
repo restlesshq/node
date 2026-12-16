@@ -16,7 +16,6 @@ import {
   makeAdapterClient,
   type AdapterClient,
 } from "../lib/adapterFactory.js";
-import { safeStringifyReqBody } from "../lib/har.js";
 
 function koaMiddleware(handle: SetupHandle) {
   if (!isSetupHandle(handle)) {
@@ -105,7 +104,7 @@ function koaMiddleware(handle: SetupHandle) {
           method: ctx.method,
           url: fullUrl,
           headers: reqHeaders,
-          body: safeStringifyReqBody(
+          body: engine.requestBody(
             ctx.request.body,
             reqHeaders["content-type"],
           ),
@@ -182,7 +181,7 @@ function koaMiddleware(handle: SetupHandle) {
         method: ctx.method,
         url: fullUrl,
         headers: reqHeaders,
-        body: safeStringifyReqBody(ctx.request.body, reqHeaders["content-type"]),
+        body: engine.requestBody(ctx.request.body, reqHeaders["content-type"]),
       },
       response: {
         status: ctx.status,

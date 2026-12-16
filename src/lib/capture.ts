@@ -16,6 +16,7 @@ import {
   type RedactOptions,
 } from "./redact.js";
 import { fingerprint, type Fingerprint } from "./fingerprint.js";
+import { safeStringifyReqBody } from "./har.js";
 import {
   decide,
   resolveMode,
@@ -145,6 +146,14 @@ export class CaptureEngine {
 
   setCallback(cb: SetupCallback) {
     this.callback = cb;
+  }
+
+  /**
+   * The request body an adapter records, as a string. With bodies off it is
+   * `undefined` without the body being touched: nothing reads it.
+   */
+  requestBody(body: unknown, contentType?: string): string | undefined {
+    return this.captureBodies ? safeStringifyReqBody(body, contentType) : undefined;
   }
 
   /** Server-published portal origin, or `undefined` before the first upload. */
@@ -326,14 +335,30 @@ export class CaptureEngine {
 
   /** Redact + truncate, then enqueue. */
   record(captured: CapturedRequest) {
-    // A stub ships as if no body had been captured (SAMPLE-034). Dropping
-    // them here, before redaction, skips the parse work for exactly the
-    // requests the customer asked to send less of.
-    if (captured.sampled) {
+    // Fingerprint errors only. The server treats an empty fingerprint as
+    // "this was a successful response" and skips error grouping.
+    //
+    // Reuse a fingerprint already attached by the adapter — adapters
+    // compute it pre-response so they can look up an Agent Recovery
+    // message; recomputing here would do redundant string work on the
+    // upload path.
+    const needsFingerprint =
+      !captured.errorFingerprint && captured.response.status >= 400;
+    // A body that will not be uploaded is dropped here, before redaction,
+    // which parses it and copies it: a stub ships as if no body had been
+    // captured (SAMPLE-034), and so does every entry with bodies off
+    // (CAPTURE-003). With bodies off, the response body of an error still
+    // to be fingerprinted stays until the end, so that the fingerprint is
+    // built from what it is built from with bodies on (CAPTURE-005).
+    if (captured.sampled || !this.captureBodies) {
+      const fingerprinted = !captured.sampled && needsFingerprint;
       captured = {
         ...captured,
         request: { ...captured.request, body: undefined },
-        response: { ...captured.response, body: undefined },
+        response: {
+          ...captured.response,
+          body: fingerprinted ? captured.response.body : undefined,
+        },
       };
     }
     const sanitized: CapturedRequest = {
@@ -370,21 +395,11 @@ export class CaptureEngine {
         ),
       },
     };
-    // Fingerprint errors only. The server treats an empty fingerprint as
-    // "this was a successful response" and skips error grouping.
-    //
-    // Reuse a fingerprint already attached by the adapter — adapters
-    // compute it pre-response so they can look up an Agent Recovery
-    // message; recomputing here would do redundant string work on the
-    // upload path.
-    if (
-      !sanitized.errorFingerprint &&
-      sanitized.response.status >= 400
-    ) {
+    if (needsFingerprint) {
       sanitized.errorFingerprint = this.computeFingerprint(sanitized);
     }
-    // Dropped last, so redaction and the fingerprint above ran on exactly
-    // what they run on with bodies on (CAPTURE-004, CAPTURE-005).
+    // Whatever body is left goes last, after the fingerprint read it
+    // (CAPTURE-004).
     this.uploader.push(
       this.captureBodies
         ? sanitized
