@@ -147,6 +147,11 @@ export class CaptureEngine {
     this.callback = cb;
   }
 
+  /** False under `capture: { bodies: false }`. Adapters use it to skip building a body nobody will read. */
+  get capturesBodies(): boolean {
+    return this.captureBodies;
+  }
+
   /** Server-published portal origin, or `undefined` before the first upload. */
   get portalUrl(): string | undefined {
     return this.cachedPortalUrl;
@@ -336,6 +341,14 @@ export class CaptureEngine {
         response: { ...captured.response, body: undefined },
       };
     }
+    // Redacting a body parses it and measuring it copies it, both in
+    // proportion to its size. With bodies off the result is thrown away
+    // below, so skip the work. The one reader left is the fingerprint of
+    // an error the adapter did not already fingerprint, which must see
+    // the same redacted response body it sees with bodies on (CAPTURE-005).
+    const readsResponseBody =
+      this.captureBodies ||
+      (!captured.errorFingerprint && captured.response.status >= 400);
     const sanitized: CapturedRequest = {
       ...captured,
       request: {
@@ -345,14 +358,16 @@ export class CaptureEngine {
           captured.request.headers,
           this.redactOpts.headers,
         ),
-        body: truncateBody(
-          redactBody(
-            captured.request.body,
-            captured.request.headers["content-type"],
-            this.redactOpts.bodyKeys,
-          ),
-          MAX_BODY_BYTES,
-        ),
+        body: this.captureBodies
+          ? truncateBody(
+              redactBody(
+                captured.request.body,
+                captured.request.headers["content-type"],
+                this.redactOpts.bodyKeys,
+              ),
+              MAX_BODY_BYTES,
+            )
+          : undefined,
       },
       response: {
         ...captured.response,
@@ -360,14 +375,16 @@ export class CaptureEngine {
           captured.response.headers,
           this.redactOpts.headers,
         ),
-        body: truncateBody(
-          redactBody(
-            captured.response.body,
-            captured.response.headers["content-type"],
-            this.redactOpts.bodyKeys,
-          ),
-          MAX_BODY_BYTES,
-        ),
+        body: readsResponseBody
+          ? truncateBody(
+              redactBody(
+                captured.response.body,
+                captured.response.headers["content-type"],
+                this.redactOpts.bodyKeys,
+              ),
+              MAX_BODY_BYTES,
+            )
+          : undefined,
       },
     };
     // Fingerprint errors only. The server treats an empty fingerprint as
@@ -383,8 +400,8 @@ export class CaptureEngine {
     ) {
       sanitized.errorFingerprint = this.computeFingerprint(sanitized);
     }
-    // Dropped last, so redaction and the fingerprint above ran on exactly
-    // what they run on with bodies on (CAPTURE-004, CAPTURE-005).
+    // Dropped last, so the fingerprint above ran on exactly what it runs on
+    // with bodies on (CAPTURE-004, CAPTURE-005).
     this.uploader.push(
       this.captureBodies
         ? sanitized

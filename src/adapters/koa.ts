@@ -105,10 +105,12 @@ function koaMiddleware(handle: SetupHandle) {
           method: ctx.method,
           url: fullUrl,
           headers: reqHeaders,
-          body: safeStringifyReqBody(
-            ctx.request.body,
-            reqHeaders["content-type"],
-          ),
+          body: engine.capturesBodies
+            ? safeStringifyReqBody(
+                ctx.request.body,
+                reqHeaders["content-type"],
+              )
+            : undefined,
         },
         user: { apiKey: setup.apiKey, project: setup.project },
       });
@@ -182,7 +184,9 @@ function koaMiddleware(handle: SetupHandle) {
         method: ctx.method,
         url: fullUrl,
         headers: reqHeaders,
-        body: safeStringifyReqBody(ctx.request.body, reqHeaders["content-type"]),
+        body: engine.capturesBodies
+          ? safeStringifyReqBody(ctx.request.body, reqHeaders["content-type"])
+          : undefined,
       },
       response: {
         status: ctx.status,

@@ -210,7 +210,9 @@ async function restlessFastifyPlugin(fastify: any, handle: SetupHandle) {
         method: req.raw.method || "GET",
         url: state.fullUrl,
         headers: state.reqHeaders,
-        body: safeStringifyReqBody(req.body, state.reqHeaders["content-type"]),
+        body: engine.capturesBodies
+          ? safeStringifyReqBody(req.body, state.reqHeaders["content-type"])
+          : undefined,
       },
       response: {
         status: reply.statusCode,

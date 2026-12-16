@@ -290,3 +290,49 @@ describe("fastify adapter: logged URL scheme (RES-21)", () => {
     expect(await loggedUrl({})).toBe("http://api.example.com/v1/ping");
   });
 });
+
+describe("fastify adapter: capture.bodies off", () => {
+  beforeEach(() => _resetSettingsCache());
+
+  async function send(capture?: { bodies: boolean }) {
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, text: async () => "" });
+    const client = restless("rdme_test", {
+      baseUrl: "http://localhost:3003",
+      fetch: fetchImpl as unknown as typeof fetch,
+      capture,
+    });
+    const app = mockFastify();
+    await app.register(client.setup(() => ({})));
+
+    const body = { definition: "LARGE_DOCUMENT" };
+    const req: any = {
+      headers: { host: "localhost", "content-type": "application/json" },
+      raw: { socket: {}, method: "POST", url: "/apis" },
+      url: "/apis",
+      routeOptions: { url: "/apis" },
+      body,
+    };
+    const reply: any = {
+      statusCode: 200,
+      header: () => reply,
+      code: () => reply,
+      getHeaders: () => ({ "content-type": "application/json" }),
+      removeHeader: () => {},
+    };
+    const stringify = vi.spyOn(JSON, "stringify");
+    for (const h of app.hooks.onRequest!) await h(req, reply);
+    for (const h of app.hooks.preHandler || []) await h(req, reply);
+    for (const h of app.hooks.onSend!) await h(req, reply, '{"ok":true}');
+    const stringified = stringify.mock.calls.some(([value]) => value === body);
+    stringify.mockRestore();
+    return stringified;
+  }
+
+  it("does not stringify the request body", async () => {
+    expect(await send({ bodies: false })).toBe(false);
+  });
+
+  it("stringifies it with bodies on", async () => {
+    expect(await send()).toBe(true);
+  });
+});
