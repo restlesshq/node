@@ -63,8 +63,9 @@ const enrichOwner = async (id) => {
 ```js
 app.use(restless.setup((req) => ({
   apiKey: restless.mask(req.headers.authorization),
-  owner: { id: req.user.workspaceId, enrich: enrichOwner },
+  owner: req.user ? { id: req.user.workspaceId, enrich: enrichOwner } : undefined,
 })));
+app.use(express.json());          // AFTER setup; see below
 
 // ...your routes...
 
@@ -73,7 +74,11 @@ app.use(restless.errorHandler);   // AFTER routes; see below
 
 **Placement:** register the capture middleware BEFORE body parsers (`express.json()`, `express.urlencoded()`) and route handlers, and `restless.errorHandler` AFTER the routes.
 
-A body parser above the capture middleware has already read the request stream, so every log is missing its request body, and a request the parser rejects (malformed JSON, body too large) is never logged. The setup callback therefore runs before `req.body` exists; read the credential from the headers, cookies or URL.
+A body parser above the capture middleware has already read the request stream, so every log is missing its request body, and a request the parser rejects (malformed JSON, body too large) is never logged. The setup callback therefore runs before `req.body` exists; read the credential from the headers, cookies or URL. If the credential is in a cookie, keep `app.use(cookieParser())` above the SDK so `req.cookies` is set: it only reads headers, so it doesn't affect body capture.
+
+`req.user` is only set in the callback if your auth middleware runs above the SDK, and then requests that auth rejects are never logged. To log those too, register the SDK above auth and look the owner up from the credential inside the callback, which can be async.
+
+Only valid JSON bodies have sensitive keys redacted. Form-encoded and malformed JSON bodies are uploaded as sent; set `capture: { bodies: false }` (§7b) to upload no bodies.
 
 **Why Express needs the second line and no other framework does:** Express routes a downstream `next(err)` to the next ERROR-handling middleware, which is matched by 4-arity signature and by position. The capture middleware has already returned by then, so it cannot see the exception from where it sits. `restless.errorHandler` stashes the error and passes it straight on with `next(err)` - your own error handlers, and Express's built-in one, behave exactly as they did without it. Register it last, after every route and before (or after) your own error handler; it does not send a response.
 
@@ -550,7 +555,7 @@ The client also exposes `restless.errorHandler` - the Express-only error middlew
 
 1. `grep -r "@restlessai/sdk" --include="*.{js,ts,mjs,cjs}" -l .` returns your server entry file.
 2. `@restlessai/sdk` appears in `package.json#dependencies`.
-3. The middleware/plugin is registered BEFORE route definitions.
+3. The middleware/plugin is registered BEFORE route definitions and, on Express, before body parsers such as `express.json()`.
 4. `.restless/settings.json` exists (created by `npx restless init`).
 5. Starting the server and curling any endpoint (`curl -i`) prints an `x-request-id` header carrying a fresh id - `<prefix>-<uuid>` when the API has a `requestIdPrefix`, otherwise a bare UUID. If your curl sends its own `x-request-id`, look for `x-restless-id` instead - see §8.
 6. Plenty of stacks set `x-request-id` themselves, so the unambiguous proof the response came through *our* SDK is the `x-debug` header, which rides every captured response. A request-id value of `missing-key` means the server is up but never loaded `RESTLESS_KEY`; restart it.
