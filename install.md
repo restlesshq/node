@@ -71,7 +71,9 @@ app.use(restless.setup((req) => ({
 app.use(restless.errorHandler);   // AFTER routes; see below
 ```
 
-**Placement:** register the capture middleware BEFORE route handlers, and `restless.errorHandler` AFTER them.
+**Placement:** register the capture middleware BEFORE body parsers (`express.json()`, `express.urlencoded()`) and route handlers, and `restless.errorHandler` AFTER the routes.
+
+A body parser above the capture middleware has already read the request stream, so every log is missing its request body, and a request the parser rejects (malformed JSON, body too large) is never logged. The setup callback therefore runs before `req.body` exists; read the credential from the headers, cookies or URL.
 
 **Why Express needs the second line and no other framework does:** Express routes a downstream `next(err)` to the next ERROR-handling middleware, which is matched by 4-arity signature and by position. The capture middleware has already returned by then, so it cannot see the exception from where it sits. `restless.errorHandler` stashes the error and passes it straight on with `next(err)` - your own error handlers, and Express's built-in one, behave exactly as they did without it. Register it last, after every route and before (or after) your own error handler; it does not send a response.
 
@@ -532,6 +534,7 @@ The client also exposes `restless.errorHandler` - the Express-only error middlew
 
 - `restless.mask(authHeader || 'anonymous')`: see §5. The placeholder's last 4 chars leak. Pass raw, accept `undefined`.
 - Registering the SDK middleware AFTER route definitions: it won't capture those routes. Register FIRST. (`restless.errorHandler` is the one exception - it goes LAST, and only on Express.)
+- Registering `express.json()` (or another body parser) above the SDK middleware on Express. The parser reads the body before the SDK can copy it, so logs have no request body.
 - Registering `restless.errorHandler` before your routes. Express matches error middleware by position; ahead of the routes it can never see their errors.
 - Reading raw API keys in application code and passing them through the log pipeline unmasked. The SDK masks automatically at record time, but don't construct strings that *contain* plaintext secrets elsewhere in the captured data.
 - Setting `RESTLESS_BASE_URL=http://…` pointing at a non-localhost host: ships the project API key in plaintext. HTTPS or localhost only.
