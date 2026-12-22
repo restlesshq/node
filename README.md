@@ -77,7 +77,7 @@ Full per-framework examples are in [`install.md`](./install.md).
 - **Crashes are logged, and grouped by where they crashed.** A handler that throws still produces a log, and the exception's throw site (file + function, never line numbers) is what groups it - so the same bug stays one group in the dashboard no matter what the error message interpolates. The exception is always re-thrown untouched: your framework's error handling behaves exactly as it did without the SDK. **Express needs one extra line** for this, because Express only routes errors to middleware registered after your routes:
 
   ```js
-  app.use(restless.setup(cb));
+  app.use(restless.setup(cb));      // before express.json(), or logs have no request body
   app.use("/api", routes);
   app.use(restless.errorHandler); // ← after your routes
   ```

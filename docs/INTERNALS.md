@@ -90,8 +90,9 @@ The Express middleware patches `req.push` - the single funnel every chunk passes
 
 This used to patch `req.on` and wrap only `'data'` listeners, which silently captured nothing from a handler that read the body any other way. Node's async iterator (`for await (const chunk of req)`) uses `'readable'`/`read()`, so those requests logged with no `postData` at all and no indication anything was missing.
 
-Two ordering details:
+Three ordering details:
 
+- The middleware has to be registered **above** any body parser. Once `express.json()` has drained the stream there are no more `push` calls to copy, and the log ships bodyless.
 - The patch is installed **before** the first `await` in the middleware. An async setup callback (DB lookup, JWT verification) is enough of a window for chunks to arrive, and anything pushed before the patch is invisible.
 - A blocked request restores the original `push` and drops what it buffered - nothing downstream will read that body.
 
